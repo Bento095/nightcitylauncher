@@ -46,3 +46,7 @@ google-services.json
 Thumbs.db
 .directory
 *~
+# ---------- Repositório / arquivos locais ----------
+*.zip
+*.rar
+*.7z
