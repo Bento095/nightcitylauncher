@@ -228,4 +228,9 @@
     <string name="a11y_collapsed">Collapsed</string>
     <string name="reduce_effects">REDUCE EFFECTS</string>
     <string name="reduce_effects_note">Turns off glitch flicker, spinning animations, battery pulse and the full-screen notification effect (the tappable card still appears). Also applies automatically when Android animations are off.</string>
+    <string name="about_title">ABOUT</string>
+    <string name="about_version_fmt">Neonwire %1$s (build %2$d)</string>
+    <string name="about_disclaimer">Independent project, not affiliated with any game, studio or brand.</string>
+    <string name="about_weather">Weather data by Open-Meteo.com.</string>
+    <string name="about_license">Built with Jetpack Compose and AndroidX (Apache 2.0).</string>
 </resources>

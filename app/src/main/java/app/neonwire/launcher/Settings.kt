@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.content.Context
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -690,6 +692,34 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             }
             StatusLine(tr(R.string.location_wi_fi_name), s.locOk, tr(R.string.request), a.askLoc)
         }
+
+        // Sobre: nome, versão e créditos.
+        Fold(tr(R.string.about_title), startOpen = false, summary = appVersionName(LocalContext.current)) {
+            Tx(
+                tr(R.string.about_version_fmt, appVersionName(LocalContext.current), appVersionCode(LocalContext.current)),
+                Color.White.copy(alpha = 0.9f), 12, mono = true, maxLines = 2,
+            )
+            Note(tr(R.string.about_disclaimer))
+            Note(tr(R.string.about_weather))
+            Note(tr(R.string.about_license))
+        }
         Spacer(Modifier.height(30.dp))
     }
+}
+
+/** Versão visível do app (a mesma do build.gradle.kts). */
+@Suppress("DEPRECATION")
+private fun appVersionName(ctx: Context): String = try {
+    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
+} catch (e: Exception) {
+    ""
+}
+
+/** Número interno da versão (versionCode), que sobe a cada envio para a loja. */
+@Suppress("DEPRECATION")
+private fun appVersionCode(ctx: Context): Long = try {
+    val p = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+    if (android.os.Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong()
+} catch (e: Exception) {
+    0L
 }

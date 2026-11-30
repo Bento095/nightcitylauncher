@@ -228,4 +228,9 @@
     <string name="a11y_collapsed">Recolhido</string>
     <string name="reduce_effects">REDUZIR EFEITOS</string>
     <string name="reduce_effects_note">Desliga o tremido de glitch, as animações giratórias, o pulso da bateria e o efeito de notificação em tela cheia (o cartão tocável continua). Vale também quando as animações do Android estão desligadas.</string>
+    <string name="about_title">SOBRE</string>
+    <string name="about_version_fmt">Neonwire %1$s (versão interna %2$d)</string>
+    <string name="about_disclaimer">Projeto independente, sem relação com nenhum jogo, estúdio ou marca.</string>
+    <string name="about_weather">Dados de clima por Open-Meteo.com.</string>
+    <string name="about_license">Feito com Jetpack Compose e AndroidX (Apache 2.0).</string>
 </resources>

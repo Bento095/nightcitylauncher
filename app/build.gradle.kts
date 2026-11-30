@@ -1,7 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Assinatura de release: lê o keystore.properties da raiz do projeto (ele fica fora do Git).
+// Sem esse arquivo, o build de release sai sem assinatura. Veja docs/PUBLICACAO.md.
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+// Versão do app: altere só estes três números. O versionCode sempre sobe, como a Google Play exige
+// (1.0.0 = 10000, 1.2.3 = 10203, 2.0.0 = 20000). Anote cada versão no CHANGELOG.md.
+val verMajor = 1
+val verMinor = 0
+val verPatch = 0
 
 android {
     namespace = "app.neonwire.launcher"
@@ -11,12 +26,24 @@ android {
         applicationId = "app.neonwire.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = verMajor * 10000 + verMinor * 100 + verPatch
+        versionName = "$verMajor.$verMinor.$verPatch"
+    }
+
+    signingConfigs {
+        if (keystoreProps.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

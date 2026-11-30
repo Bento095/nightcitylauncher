@@ -27,6 +27,10 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.LinearLayout
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.content.ContextCompat
+import android.content.IntentFilter
+import android.content.BroadcastReceiver
+import android.app.KeyguardManager
 
 fun navServiceEnabled(ctx: Context): Boolean {
     val s = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
@@ -70,6 +74,26 @@ class NavService : AccessibilityService() {
     private var rsx = 0f
     private var rarmed = false
     private val recHideRun = Runnable { hideRecents() }
+
+    /** True enquanto a tela de bloqueio está ativa: os atalhos (barra, recentes e cartão) não aparecem nem respondem. */
+    private val locked: Boolean
+        get() = try {
+            (getSystemService(KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
+        } catch (e: Exception) {
+            false
+        }
+
+    /** Tela apagada ou bloqueada: retira os atalhos; ao desbloquear (USER_PRESENT) eles voltam. */
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            h.post {
+                when (i.action) {
+                    Intent.ACTION_SCREEN_OFF -> dropShortcuts()
+                    else -> ensureTrigger()
+                }
+            }
+        }
+    }
     private val hideRun = Runnable { hideBar() }
     private val navKeys = setOf("navPos", "palKey", "guide", "edgeInset", "recSide")
     private val filterKeys = setOf("filterMode", "filterLevel", "palKey")
@@ -94,6 +118,10 @@ class NavService : AccessibilityService() {
 
     private fun ensureTrigger() {
         if (!::wm.isInitialized || !::prefs.isInitialized) return
+        if (locked) {
+            if (trigger != null || recTrigger != null || bar != null || recView != null || bannerView != null) dropShortcuts()
+            return
+        }
         if (trigger?.isAttachedToWindow == true && (recSide() == null || recTrigger?.isAttachedToWindow == true)) return
         if (System.currentTimeMillis() - lastInstall < 1500) return
         Log.d("NcNav", "faixa de gesto ausente: recriando")
@@ -110,6 +138,16 @@ class NavService : AccessibilityService() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
         prefs.sp.registerOnSharedPreferenceChangeListener(listener)
+        ContextCompat.registerReceiver(
+            this,
+            screenReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         NavState.running = true
         NavState.service = this
         Log.d("NcNav", "serviço conectado")
@@ -150,6 +188,7 @@ class NavService : AccessibilityService() {
         removeFx()
         h.removeCallbacks(watchdog)
         try { prefs.sp.unregisterOnSharedPreferenceChangeListener(listener) } catch (e: Exception) { }
+        try { unregisterReceiver(screenReceiver) } catch (e: Exception) { }
         remove()
         removeFilter()
     }
@@ -237,6 +276,7 @@ class NavService : AccessibilityService() {
      * É uma janela separada e pequena, para o efeito de tela cheia continuar sem interceptar toques.
      */
     private fun showNotifBanner(key: String, label: String, title: String) {
+        if (locked) return
         removeBanner()
         val item = NotifStore.items.firstOrNull { it.key == key } ?: return
         val pal = prefs.currentPalette()
@@ -366,6 +406,12 @@ class NavService : AccessibilityService() {
         if (need && filterView?.isAttachedToWindow != true) applyFilter()
     }
 
+    /** Retira da tela a faixa de gesto, a barra, a faixa e a janela de recentes e o cartão de notificação. */
+    private fun dropShortcuts() {
+        remove()
+        removeBanner()
+    }
+
     private fun remove() {
         h.removeCallbacks(hideRun)
         bar?.let { try { wm.removeView(it) } catch (e: Exception) { } }
@@ -385,6 +431,7 @@ class NavService : AccessibilityService() {
 
     private fun install() {
         remove()
+        if (locked) return
         val nc = prefs.currentPalette()
         val pos = prefs.navPos
         val inset = dp(prefs.edgeInset)
@@ -411,6 +458,10 @@ class NavService : AccessibilityService() {
     }
 
     private fun onTouch(e: MotionEvent): Boolean {
+        if (locked) {
+            dropShortcuts()
+            return false
+        }
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 sx = e.rawX
@@ -469,6 +520,10 @@ class NavService : AccessibilityService() {
     }
 
     private fun onRecTouch(e: MotionEvent, side: String): Boolean {
+        if (locked) {
+            dropShortcuts()
+            return false
+        }
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 rsx = e.rawX
@@ -525,7 +580,7 @@ class NavService : AccessibilityService() {
     }
 
     private fun showRecents(side: String) {
-        if (recView != null) return
+        if (recView != null || locked) return
         hideBar()
         val nc = prefs.currentPalette()
         val col = RecColors(nc.bg.toArgb(), nc.y.toArgb(), nc.c.toArgb(), nc.dim.toArgb(), nc.pn.toArgb())
@@ -589,6 +644,7 @@ class NavService : AccessibilityService() {
     }
 
     private fun showBar() {
+        if (locked) return
         if (bar != null) {
             keepBar()
             return
