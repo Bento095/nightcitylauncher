@@ -13,6 +13,16 @@ class Prefs(ctx: Context) {
         get() = sp.getString("navPos", "b") ?: "b"
         set(v) { sp.edit().putString("navPos", v).apply() }
 
+    /** Versão das telas iniciais já concluídas ou puladas (0 = ainda não viu). */
+    var onboardingDone: Int
+        get() = sp.getInt("onboardingDone", 0)
+        set(v) { sp.edit().putInt("onboardingDone", v).apply() }
+
+    /** True depois que o usuário aceitou o aviso de divulgação do serviço de acessibilidade. */
+    var a11yConsent: Boolean
+        get() = sp.getBoolean("a11yConsent", false)
+        set(v) { sp.edit().putBoolean("a11yConsent", v).apply() }
+
     /** Idioma do app: "auto" (segue o sistema), "pt" ou "en". */
     var lang: String
         get() = sp.getString("lang", "auto") ?: "auto"

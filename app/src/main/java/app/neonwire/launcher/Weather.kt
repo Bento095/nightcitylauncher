@@ -63,7 +63,10 @@ suspend fun fetchWeather(ctx: Context, latTxt: String, lonTxt: String): Pair<WxD
             if (cache != null && cacheKey == key && System.currentTimeMillis() - cacheAt < 30 * 60 * 1000L) {
                 return@withContext cache to ""
             }
-            val u = "https://api.open-meteo.com/v1/forecast?latitude=${pos.first}&longitude=${pos.second}" +
+            // Só coordenadas aproximadas (2 casas, ~1 km) saem do aparelho.
+            val latQ = "%.2f".format(java.util.Locale.US, pos.first)
+            val lonQ = "%.2f".format(java.util.Locale.US, pos.second)
+            val u = "https://api.open-meteo.com/v1/forecast?latitude=$latQ&longitude=$lonQ" +
                 "&current=temperature_2m,weather_code" +
                 "&hourly=temperature_2m,precipitation_probability,weather_code" +
                 "&daily=temperature_2m_max,weather_code&timezone=auto&forecast_days=2"

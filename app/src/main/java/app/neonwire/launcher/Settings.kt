@@ -101,6 +101,7 @@ class SettingsActions(
     val onWpTarget: (String) -> Unit,
     val openNotif: () -> Unit,
     val openA11y: () -> Unit,
+    val onReplayIntro: () -> Unit,
     val askLoc: () -> Unit,
     val openHome: () -> Unit,
 )
@@ -652,6 +653,7 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
 
         // Atalhos para launcher padrão, notificações, acessibilidade (incluindo reativação se parado) e permissões.
         Fold(tr(R.string.permissions_and_services), startOpen = true) {
+            StatusLine(tr(R.string.ob_replay_label), null, tr(R.string.ob_show), a.onReplayIntro)
             StatusLine(tr(R.string.set_as_default_launcher), null, tr(R.string.open), a.openHome)
             StatusLine(tr(R.string.notification_access_media_and), s.notifOk, tr(R.string.open), a.openNotif)
             val stalled = s.a11yOk && !s.a11yRunning

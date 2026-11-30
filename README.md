@@ -329,6 +329,25 @@ Previsto para versões futuras:
 - Busca universal (apps, contatos, web) e emblemas de notificação nos ícones.
 - Menu de atalhos ao segurar um app (informações, desinstalar, ocultar).
 
+## Primeira abertura (telas iniciais)
+
+Na primeira abertura o app mostra 7 etapas curtas, nos dois idiomas, que explicam cada permissão antes de pedi-la. Todas podem ser puladas, e o launcher funciona sem elas.
+
+| Etapa | O que explica | Como pede |
+| --- | --- | --- |
+| Boas-vindas | O que é o app, com escolha de idioma | Nenhuma |
+| Tela inicial | Virar o launcher padrão | Pedido de papel do Android (`ROLE_HOME`) |
+| Notificações | Painel, cartão de mídia e efeito de chegada; o texto fica no aparelho | Abre a tela de acesso a notificações |
+| Acessibilidade | Botões de navegação, janela de recentes, filtros e efeitos por cima dos apps, e bloquear a tela; não lê o conteúdo da tela | Aviso de divulgação com consentimento (**CONCORDO**) e só depois abre as configurações |
+| Localização (opcional) | Previsão do tempo e nome do Wi-Fi; só coordenadas aproximadas (~1 km) vão ao Open-Meteo | Diálogo de permissão do sistema |
+| Papel de parede | Gerar o papel de parede da paleta (padrão: desligado) | Escolha do usuário |
+| Resumo | O que ficou ligado ou desligado | Nenhuma |
+
+- O aviso de divulgação da acessibilidade também aparece quando o serviço é aberto a partir de Config, enquanto o usuário ainda não aceitou.
+- Em Config > Permissões e serviços, o botão **Introdução e guia de permissões** reabre as telas.
+- Para mostrar as telas de novo a todos depois de acrescentar uma permissão nova, aumente `ONBOARDING_VERSION` em `Onboarding.kt`.
+- Apps instalados fora da loja têm as "configurações restritas" do Android: a etapa de notificações e a de acessibilidade explicam como liberar.
+
 ## Idiomas
 
 O app tem **português** e **inglês**. Em Config > **IDIOMA** há três opções:

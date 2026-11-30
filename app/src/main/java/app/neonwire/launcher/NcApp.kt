@@ -9,6 +9,11 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.app.role.RoleManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -97,6 +102,10 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
     var fxWake by remember { mutableStateOf(prefs.fxWake) }
     var fxOver by remember { mutableStateOf(prefs.fxOver) }
     var wpTarget by remember { mutableStateOf(prefs.wpTarget) }
+
+    // Telas iniciais (-1 = não mostrar) e aviso de divulgação da acessibilidade aberto a partir de Config.
+    var obStep by rememberSaveable { mutableStateOf(if (prefs.onboardingDone >= ONBOARDING_VERSION) -1 else 0) }
+    var showA11yDisclosure by remember { mutableStateOf(false) }
 
     // Resolve a paleta ativa (padrão ou customizada) a partir da chave atual.
     val nc = paletteFrom(palKey, customPals)
@@ -303,6 +312,39 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
     val realIcons = iconMode == "real"
 
     // --- Pacote de estado e callbacks para a tela de Configurações ---
+    fun changeLang(v: String) {
+        prefs.lang = v
+        Loc.refresh()
+        lang = v
+    }
+
+    // Pede o papel de launcher padrão (Android 10+); nas versões antigas abre a tela de apps padrão.
+    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        app.resumeTick++
+    }
+    fun setDefaultLauncher() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val rm = ctx.getSystemService(RoleManager::class.java)
+            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                return
+            }
+        }
+        safeStart(ctx, Intent(Settings.ACTION_HOME_SETTINGS))
+    }
+
+    // Depois do consentimento no aviso de divulgação, leva o usuário às configurações de acessibilidade.
+    fun agreeA11y() {
+        prefs.a11yConsent = true
+        showA11yDisclosure = false
+        safeStart(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    fun finishIntro() {
+        prefs.onboardingDone = ONBOARDING_VERSION
+        obStep = -1
+    }
+
     val settings = SettingsState(
         palKey = palKey,
         custom = customPals,
@@ -349,11 +391,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
             }
         },
         onPos = { navPos = it; prefs.navPos = it },
-        onLang = {
-            prefs.lang = it
-            Loc.refresh()
-            lang = it
-        },
+        onLang = { changeLang(it) },
         onRecSide = { recSide = it; prefs.recSide = it },
         onRecStyle = { recStyle = it; prefs.recStyle = it },
         onGuide = { guide = it; prefs.guide = it },
@@ -374,7 +412,14 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         onFxOver = { fxOver = it; prefs.fxOver = it },
         onWpTarget = { wpTarget = it; prefs.wpTarget = it },
         openNotif = { safeStart(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-        openA11y = { safeStart(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+        openA11y = {
+            if (prefs.a11yConsent) safeStart(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            else showA11yDisclosure = true
+        },
+        onReplayIntro = {
+            scr = Scr.HOME
+            obStep = 0
+        },
         askLoc = { requestPerms(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) },
         openHome = { safeStart(ctx, Intent(Settings.ACTION_HOME_SETTINGS)) },
     )
@@ -521,6 +566,40 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
                     drawRect(Color(0x44000000), Offset(0f, y), Size(size.width, 1f))
                     y += step
                 }
+            }
+
+            // 7. Telas iniciais de permissões e aviso de divulgação da acessibilidade (acima de tudo)
+            if (obStep >= 0) {
+                BackHandler(enabled = true) { if (obStep > 0) obStep-- }
+                OnboardingScreen(
+                    step = obStep,
+                    status = ObStatus(
+                        launcher = remember(app.resumeTick) { isDefaultLauncher(ctx) },
+                        notif = media.hasAccess,
+                        a11y = remember(app.resumeTick) { navServiceEnabled(ctx) },
+                        loc = remember(app.resumeTick) {
+                            granted(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ||
+                                granted(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
+                        },
+                    ),
+                    lang = lang,
+                    wpTarget = wpTarget,
+                    onLang = { changeLang(it) },
+                    onWp = { wpTarget = it; prefs.wpTarget = it },
+                    onBack = { if (obStep > 0) obStep-- },
+                    onNext = { if (obStep >= OB_STEPS - 1) finishIntro() else obStep++ },
+                    onSkipAll = { finishIntro() },
+                    onSetLauncher = { setDefaultLauncher() },
+                    onOpenNotif = { safeStart(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                    onAgreeA11y = { agreeA11y() },
+                    onAskLoc = {
+                        requestPerms(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    },
+                )
+            }
+            if (showA11yDisclosure) {
+                BackHandler(enabled = true) { showA11yDisclosure = false }
+                A11yDisclosure(onAgree = { agreeA11y() }, onCancel = { showA11yDisclosure = false })
             }
         }
             }
