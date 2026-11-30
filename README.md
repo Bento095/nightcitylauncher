@@ -25,7 +25,7 @@ Nasceu como protótipo HTML e funciona em Android 8.0 ou mais novo.
 
 ## Recursos
 
-- **Topo fixo:** relógio com efeito glitch, ícones de status (só aparecem os ativos), bateria com porcentagem e rede (nome do Wi-Fi ou 4G/5G).
+- **Topo fixo:** relógio com efeito glitch, ícones de status (só aparecem os ativos), bateria com porcentagem e rede (nome do Wi-Fi ou MÓVEL).
 - **Bateria animada:** carregando (brilho que varre o preenchimento), economia (contorno tracejado pulsando) e baixa (vermelha piscando).
 - **Cartão de mídia:** controla o áudio que estiver tocando (anterior, pausar, próxima) com barra de progresso.
 - **SKYWATCH:** previsão do tempo real (Open-Meteo), com as próximas horas e o dia seguinte.
@@ -227,7 +227,7 @@ O serviço de acessibilidade **não lê o conteúdo da tela** (`canRetrieveWindo
 ## Privacidade
 
 - Tudo fica no aparelho (configurações, dock, NÚCLEO, recentes e paletas criadas).
-- A **única conexão de rede** é a previsão do tempo para a Open-Meteo, que recebe as coordenadas usadas (manuais ou as da última localização).
+- A **única conexão de rede** é a previsão do tempo para a Open-Meteo, que recebe as coordenadas usadas (manuais ou as da última localização), arredondadas para cerca de 1 km.
 - O conteúdo das notificações é lido só para exibir no painel; não é salvo nem enviado.
 - O app não tem anúncios, análise de uso nem contas.
 

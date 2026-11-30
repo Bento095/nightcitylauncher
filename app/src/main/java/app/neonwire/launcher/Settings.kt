@@ -111,6 +111,7 @@ class SettingsActions(
     val openNotif: () -> Unit,
     val openA11y: () -> Unit,
     val onReplayIntro: () -> Unit,
+    val openPrivacy: () -> Unit,
     val askLoc: () -> Unit,
     val openHome: () -> Unit,
 )
@@ -702,6 +703,7 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             Note(tr(R.string.about_disclaimer))
             Note(tr(R.string.about_weather))
             Note(tr(R.string.about_license))
+            if (PRIVACY_URL.isNotBlank()) StatusLine(tr(R.string.privacy_policy), null, tr(R.string.open), a.openPrivacy)
         }
         Spacer(Modifier.height(30.dp))
     }

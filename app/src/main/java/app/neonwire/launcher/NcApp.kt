@@ -422,6 +422,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
             if (prefs.a11yConsent) safeStart(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             else showA11yDisclosure = true
         },
+        openPrivacy = { safeStart(ctx, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL))) },
         onReplayIntro = {
             scr = Scr.HOME
             obStep = 0

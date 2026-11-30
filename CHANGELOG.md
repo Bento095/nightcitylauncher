@@ -9,7 +9,7 @@ Primeira versão para a Google Play.
 ### Novo
 - Português e inglês, com seletor de idioma (AUTO segue o sistema).
 - Telas iniciais que explicam cada permissão, com aviso de divulgação da acessibilidade.
-- Janela de apps recentes (leque, cascata e dial) em um atalho na borda oposta à barra de navegação.
+- Janela de apps recentes (cascata e dial) em um atalho na borda oposta à barra de navegação.
 - Player de mídia em tela cheia, com animações de progressão (cassete, CD e futurista) e busca na faixa.
 - Toque no cartão de mídia abre o app que está tocando; segurar abre o player.
 - Gaveta: segurar um app por 2 s abre as informações do app no sistema.

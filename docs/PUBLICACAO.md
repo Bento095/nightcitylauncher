@@ -50,7 +50,7 @@ Marque cada item ao concluir. Tudo o que depende de conta, dinheiro ou decisão 
 
 ## 4. Política de privacidade
 
-- [ ] Redigir (em português e inglês). Deve dizer, no mínimo:
+- [x] Rascunho pronto em `docs/politica-de-privacidade.md` (português e inglês). Falta preencher os campos entre [colchetes] e revisar. Ela deve dizer, no mínimo:
   - não há conta, anúncios nem análise de uso;
   - localização aproximada (~1 km) é enviada ao Open-Meteo só para a previsão; o nome do Wi-Fi não sai do aparelho;
   - o texto das notificações é lido e mostrado só no aparelho, sem envio nem armazenamento;
@@ -58,9 +58,11 @@ Marque cada item ao concluir. Tudo o que depende de conta, dinheiro ou decisão 
   - as Notas ficam no aparelho, sem criptografia;
   - como pedir esclarecimentos (e-mail de contato).
 - [ ] Publicar numa URL pública (por exemplo, GitHub Pages) e usar essa URL no Play Console.
+- [ ] Colar a URL em `PRIVACY_URL` (`Links.kt`): o link passa a aparecer em Config > Sobre. A Play exige o link dentro do app.
 
 ## 5. Ficha da loja
 
+- [x] Rascunhos dos textos (título, descrições curta e completa, novidades) em `docs/ficha-da-loja.md`, em português e inglês, já dentro dos limites.
 - [ ] Nome (até 30 caracteres): Neonwire. Antes de criar o app, confira a busca na Play e a pesquisa de marca no INPI.
 - [ ] Descrição curta (até 80 caracteres) e completa (até 4000), em inglês e português. Descreva o visual como neon, terminal e retrofuturista, sem citar jogos ou marcas.
 - [ ] Ícone 512 × 512 (`store/play_store_icon_512.png`).
@@ -71,6 +73,7 @@ Marque cada item ao concluir. Tudo o que depende de conta, dinheiro ou decisão 
 
 ## 6. Declarações no Play Console
 
+- [ ] (Respostas sugeridas em `docs/ficha-da-loja.md`.)
 - [ ] **Segurança dos dados:** localização aproximada, compartilhada com o Open-Meteo; dados em trânsito criptografados (HTTPS); sem coleta de contas, anúncios ou análise de uso. Confira o preenchimento com a política.
 - [ ] **Serviço de acessibilidade:** o app não é uma ferramenta de acessibilidade. Descreva o uso e envie o vídeo mostrando o aviso de divulgação (etapa 4 das telas iniciais) e o recurso funcionando.
 - [ ] **Permissões:** localização (uso opcional e explicado), `SET_WALLPAPER` (só se o usuário escolher) e acesso a notificações.

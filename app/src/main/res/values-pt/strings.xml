@@ -233,4 +233,5 @@
     <string name="about_disclaimer">Projeto independente, sem relação com nenhum jogo, estúdio ou marca.</string>
     <string name="about_weather">Dados de clima por Open-Meteo.com.</string>
     <string name="about_license">Feito com Jetpack Compose e AndroidX (Apache 2.0).</string>
+    <string name="privacy_policy">Política de privacidade</string>
 </resources>
