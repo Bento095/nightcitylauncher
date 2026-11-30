@@ -1,7 +1,6 @@
 # ---------- Gradle ----------
 .gradle/
 build/
-**/build/
 !gradle/wrapper/gradle-wrapper.properties
 !gradle/wrapper/gradle-wrapper.jar
 
@@ -47,6 +46,7 @@ google-services.json
 Thumbs.db
 .directory
 *~
-
-# ---------- Arquivos compactados locais ----------
+# ---------- Repositório / arquivos locais ----------
 *.zip
+*.rar
+*.7z

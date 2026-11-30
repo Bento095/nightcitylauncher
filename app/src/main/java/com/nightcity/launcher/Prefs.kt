@@ -13,6 +13,33 @@ class Prefs(ctx: Context) {
         get() = sp.getString("navPos", "b") ?: "b"
         set(v) { sp.edit().putString("navPos", v).apply() }
 
+    /** Atalho de recentes: "auto" (lado oposto à barra; barra embaixo = esquerda), "l", "r" ou "off". */
+    var recSide: String
+        get() = sp.getString("recSide", "auto") ?: "auto"
+        set(v) { sp.edit().putString("recSide", v).apply() }
+
+    /** Estilo da janela de recentes: 0 = cascata, 1 = dial. */
+    var recStyle: Int
+        get() {
+            // Converte uma única vez os índices antigos: leque/cascata -> cascata; dial -> dial.
+            if (!sp.getBoolean("recStyleMigratedV2", false)) {
+                val oldStyle = sp.getInt("recStyle", 0)
+                val migratedStyle = if (oldStyle == 2) 1 else 0
+                sp.edit()
+                    .putInt("recStyle", migratedStyle)
+                    .putBoolean("recStyleMigratedV2", true)
+                    .apply()
+                return migratedStyle
+            }
+            return sp.getInt("recStyle", 0).coerceIn(0, 1)
+        }
+        set(v) {
+            sp.edit()
+                .putInt("recStyle", v.coerceIn(0, 1))
+                .putBoolean("recStyleMigratedV2", true)
+                .apply()
+        }
+
     var palKey: String
         get() = sp.getString("palKey", "night") ?: "night"
         set(v) { sp.edit().putString("palKey", v).apply() }
@@ -94,6 +121,41 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("filterLevel", 40)
         set(v) { sp.edit().putInt("filterLevel", v).apply() }
 
+    // --- efeito de notificação (OLED)
+    /** "off" | "glitch" | "crt" | "matrix" */
+    var fxMode: String
+        get() = sp.getString("fxMode", "off") ?: "off"
+        set(v) { sp.edit().putString("fxMode", v).apply() }
+
+    var fxSecs: Int
+        get() = sp.getInt("fxSecs", 4)
+        set(v) { sp.edit().putInt("fxSecs", v).apply() }
+
+    /** Acender a tela apagada para mostrar o efeito (e apagar de novo depois). */
+    var fxWake: Boolean
+        get() = sp.getBoolean("fxWake", false)
+        set(v) { sp.edit().putBoolean("fxWake", v).apply() }
+
+    /** Mostrar o efeito por cima dos apps quando a tela está ligada. */
+    var fxOver: Boolean
+        get() = sp.getBoolean("fxOver", true)
+        set(v) { sp.edit().putBoolean("fxOver", v).apply() }
+
+    /** Onde aplicar o papel de parede do tema: "lock" (bloqueio), "both" (bloqueio + início) ou "off". */
+    var wpTarget: String
+        get() = sp.getString("wpTarget", "both") ?: "both"
+        set(v) { sp.edit().putString("wpTarget", v).apply() }
+
+    /** Animação de progressão do player: 0 = cassete, 1 = CD, 2 = futurista. */
+    var playerStyle: Int
+        get() = sp.getInt("playerStyle", 0).coerceIn(0, PLAYER_STYLE_COUNT - 1)
+        set(v) { sp.edit().putInt("playerStyle", v).apply() }
+
+    /** Player em formato horizontal (girado de lado) ou vertical (animação no topo). */
+    var playerLandscape: Boolean
+        get() = sp.getBoolean("playerLandscape", true)
+        set(v) { sp.edit().putBoolean("playerLandscape", v).apply() }
+
     // --- paletas criadas pelo usuário: "chave|nome|y|c|r|bg|bg2|pn|dim|off;..." (cores em hexadecimal)
     fun customPalettes(): List<NcPalette> {
         val raw = sp.getString("customPalettes", "") ?: ""
@@ -115,6 +177,38 @@ class Prefs(ctx: Context) {
     fun saveCustomPalettes(list: List<NcPalette>) {
         val raw = list.joinToString(";") { p -> p.key + "|" + p.name + "|" + p.hexList().joinToString("|") }
         sp.edit().putString("customPalettes", raw).apply()
+    }
+
+    data class VaultEntry(
+        val id: String,
+        val title: String,
+        val body: String,
+        val updatedAt: Long,
+    )
+
+    // Serializa como id|titulo|corpo_escapado|timestamp ;; ...
+    fun vaultEntries(): List<VaultEntry> {
+        val raw = sp.getString("nc_vault", "") ?: ""
+        if (raw.isBlank()) return emptyList()
+        return raw.split(";;").mapNotNull { chunk ->
+            val parts = chunk.split("|")
+            if (parts.size < 4) return@mapNotNull null
+            val id = parts[0]
+            val title = parts[1].replace("\\n", "\n").replace("\\p", "|")
+            val ts = parts.last().toLongOrNull() ?: return@mapNotNull null
+            val body = parts.subList(2, parts.size - 1).joinToString("|")
+                .replace("\\n", "\n")
+                .replace("\\p", "|")
+            VaultEntry(id, title, body, ts)
+        }.sortedByDescending { it.updatedAt }
+    }
+
+    fun saveVaultEntries(list: List<VaultEntry>) {
+        val raw = list.joinToString(";;") { e ->
+            fun esc(s: String) = s.replace("|", "\\p").replace("\n", "\\n").replace(";;", " ")
+            "${e.id}|${esc(e.title)}|${esc(e.body)}|${e.updatedAt}"
+        }
+        sp.edit().putString("nc_vault", raw).apply()
     }
 
     /** Paleta em uso (de fábrica ou criada). Usado também pelo serviço dos botões. */
