@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.nightcity.launcher"
+    namespace = "app.neonwire.launcher"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.nightcity.launcher"
+        applicationId = "app.neonwire.launcher"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
