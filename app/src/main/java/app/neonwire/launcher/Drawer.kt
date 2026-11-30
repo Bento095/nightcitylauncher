@@ -109,7 +109,7 @@ fun Drawer(
                     .border(1.dp, nc.c, CutShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
-                if (q.isEmpty()) Tx("LINK // BUSCAR APP", nc.c.copy(alpha = 0.6f), 16, true, spacing = 2f)
+                if (q.isEmpty()) Tx(tr(R.string.link_search_app), nc.c.copy(alpha = 0.6f), 16, true, spacing = 2f)
                 BasicTextField(
                     value = q,
                     onValueChange = { q = it },

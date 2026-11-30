@@ -29,7 +29,7 @@ class RecItem(val pkg: String, val label: String, val mono: String, val ago: Str
 /** Cores (ARGB) vindas da paleta ativa. */
 class RecColors(val bg: Int, val accent: Int, val cyan: Int, val dim: Int, val panel: Int)
 
-val REC_STYLE_NAMES = listOf("CASCATA", "DIAL")
+fun recStyleName(i: Int): String = if (i == 0) tr(R.string.cascade) else "DIAL"
 const val REC_STYLE_COUNT = 2
 
 /**
@@ -166,8 +166,8 @@ class RecentsView(
         drawIconIn(c, item, RectF(ix, r.top + pad, ix + isz, r.bottom - pad), a)
 
         val tl = if (iconRight) r.left + innerClear else ix + isz + 8 * d
-        val tr = if (iconRight) ix - 8 * d else r.right - innerClear
-        val avail = tr - tl
+        val tRight = if (iconRight) ix - 8 * d else r.right - innerClear
+        val avail = tRight - tl
         if (avail < 24 * d) return
 
         txt.textAlign = Paint.Align.LEFT
@@ -202,10 +202,10 @@ class RecentsView(
             txt.textAlign = Paint.Align.CENTER
             txt.color = withA(col.accent, 255)
             txt.textSize = 14 * d
-            c.drawText("SEM APPS RECENTES", width / 2f, height / 2f, txt)
+            c.drawText(tr(R.string.no_recent_apps_2), width / 2f, height / 2f, txt)
             txt.color = withA(col.dim, 255)
             txt.textSize = 10 * d
-            c.drawText("OS APPS ABERTOS PELO LAUNCHER APARECEM AQUI", width / 2f, height / 2f + 22 * d, txt)
+            c.drawText(tr(R.string.apps_opened_through_the), width / 2f, height / 2f + 22 * d, txt)
             txt.textAlign = Paint.Align.LEFT
         } else {
             when (style) {
@@ -225,7 +225,7 @@ class RecentsView(
         txt.textAlign = Paint.Align.CENTER
         txt.color = withA(col.accent, a)
         txt.textSize = 12 * d
-        c.drawText("< " + REC_STYLE_NAMES[style] + " >", styleBtn.centerX(), baseY(styleBtn, txt), txt)
+        c.drawText("< " + recStyleName(style) + " >", styleBtn.centerX(), baseY(styleBtn, txt), txt)
 
         if (list.isNotEmpty()) {
             fill.color = withA(col.panel, a * 235 / 255)
@@ -233,7 +233,7 @@ class RecentsView(
             line.color = withA(col.cyan, a)
             c.drawRect(clearBtn, line)
             txt.color = withA(col.cyan, a)
-            c.drawText("LIMPAR", clearBtn.centerX(), baseY(clearBtn, txt), txt)
+            c.drawText(tr(R.string.clear_2), clearBtn.centerX(), baseY(clearBtn, txt), txt)
         }
         txt.textAlign = Paint.Align.LEFT
     }
@@ -375,7 +375,7 @@ class RecentsView(
             txt.textAlign = Paint.Align.CENTER
             txt.color = withA(col.dim, 255)
             txt.textSize = 9 * d
-            c.drawText("ARRASTE O ANEL", cx + sgn * rr * 0.55f, cy + rr + hole + 28 * d, txt)
+            c.drawText(tr(R.string.drag_the_ring), cx + sgn * rr * 0.55f, cy + rr + hole + 28 * d, txt)
             txt.textAlign = Paint.Align.LEFT
         }
     }

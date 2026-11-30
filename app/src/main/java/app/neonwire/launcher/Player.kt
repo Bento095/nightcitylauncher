@@ -53,7 +53,11 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** Estilos da animação de progressão; o toque na tela cicla entre eles. */
-private val STYLE_NAMES = listOf("CASSETE", "CD", "FUTURISTA")
+private fun styleName(i: Int): String = when (i) {
+    0 -> tr(R.string.cassette)
+    1 -> "CD"
+    else -> tr(R.string.futuristic)
+}
 const val PLAYER_STYLE_COUNT = 3
 
 /**
@@ -188,11 +192,11 @@ private fun PlayerContent(
 
     val infoBlock: @Composable () -> Unit = {
         Column {
-            Tx(media.title.ifBlank { "SEM TÍTULO" }.uppercase(), nc.y, 24, true, maxLines = 2)
+            Tx(media.title.ifBlank { tr(R.string.untitled) }.uppercase(), nc.y, 24, true, maxLines = 2)
             Spacer(Modifier.height(4.dp))
             if (media.artist.isNotBlank()) Tx(media.artist, Color.White, 14, mono = true, maxLines = 1)
             Spacer(Modifier.height(8.dp))
-            Tx("ANIMAÇÃO: ${STYLE_NAMES[styleNow]}  ·  TOQUE PARA TROCAR", nc.dim, 9, mono = true)
+            Tx(tr(R.string.player_anim_fmt, styleName(styleNow)), nc.dim, 9, mono = true)
         }
     }
 
@@ -206,7 +210,7 @@ private fun PlayerContent(
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Tx(playerFmt(posSec), nc.y, 12, mono = true)
-                Tx(if (!media.canSeek) "SEM BUSCA  " + playerFmt(durSec) else playerFmt(durSec), nc.dim, 12, mono = true)
+                Tx(if (!media.canSeek) tr(R.string.player_no_seek) + "  " + playerFmt(durSec) else playerFmt(durSec), nc.dim, 12, mono = true)
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {

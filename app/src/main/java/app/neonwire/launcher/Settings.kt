@@ -49,6 +49,7 @@ class SettingsState(
     val palKey: String,
     val custom: List<NcPalette>,
     val navPos: String,
+    val lang: String,
     val recSide: String,
     val recStyle: Int,
     val guide: Boolean,
@@ -81,6 +82,7 @@ class SettingsActions(
     val onSavePalette: (NcPalette) -> Unit,
     val onDeletePalette: (String) -> Unit,
     val onPos: (String) -> Unit,
+    val onLang: (String) -> Unit,
     val onRecSide: (String) -> Unit,
     val onRecStyle: (Int) -> Unit,
     val onGuide: (Boolean) -> Unit,
@@ -171,7 +173,7 @@ private fun StatusLine(label: String, ok: Boolean?, action: String, onClick: () 
     ) {
         Column(Modifier.weight(1f)) {
             Tx(label, nc.y, 12, true, spacing = 1f, maxLines = 2)
-            if (ok != null) Tx(if (ok) "LIGADO" else "DESLIGADO", if (ok) nc.c else nc.r, 10, mono = true)
+            if (ok != null) Tx(if (ok) tr(R.string.on) else tr(R.string.off), if (ok) nc.c else nc.r, 10, mono = true)
         }
         Spacer(Modifier.width(8.dp))
         Box(Modifier.border(1.dp, nc.y).clickable { onClick() }.padding(horizontal = 10.dp, vertical = 5.dp)) {
@@ -318,7 +320,7 @@ private fun ColorPicker(value: String, onChange: (String) -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(24.dp).background(hsvColor(hue, sat, brightness)).border(1.dp, Color.White))
             Spacer(Modifier.width(8.dp))
-            Tx("MATIZ ${hue.toInt()}°  •  SAT ${(sat * 100).toInt()}%  •  BRILHO ${(brightness * 100).toInt()}%", LocalNc.current.dim, 9, mono = true)
+            Tx(tr(R.string.hsb_fmt, hue.toInt(), (sat * 100).toInt(), (brightness * 100).toInt()), LocalNc.current.dim, 9, mono = true)
         }
     }
 }
@@ -364,7 +366,7 @@ private fun PaletteEditor(
     val nc = LocalNc.current
     val src = initial ?: base
     var name by remember(initial) { mutableStateOf(initial?.name ?: "") }
-    val labels = listOf("DESTAQUE", "ACENTO", "ALERTA", "FUNDO", "FUNDO 2", "PAINÉIS", "TEXTO APAGADO", "DESLIGADO")
+    val labels = listOf(tr(R.string.accent), tr(R.string.secondary), tr(R.string.alert), tr(R.string.background), tr(R.string.background_2), tr(R.string.panels), tr(R.string.dim_text), tr(R.string.off))
     val vals = remember(initial) { mutableStateListOf<String>().apply { addAll(src.hexList()) } }
     var err by remember(initial) { mutableStateOf("") }
     // Armazena o índice do campo de cor que está com o `ColorPicker` aberto (ou `null`).
@@ -374,9 +376,9 @@ private fun PaletteEditor(
         Modifier.fillMaxWidth().background(Color.Black).border(1.dp, nc.c.copy(alpha = 0.5f)).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Tx(if (initial == null) "NOVA PALETA" else "EDITAR PALETA", nc.c, 12, true, spacing = 2f)
+        Tx(if (initial == null) tr(R.string.new_palette) else tr(R.string.edit_palette), nc.c, 12, true, spacing = 2f)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Tx("NOME", nc.dim, 10, mono = true, modifier = Modifier.width(104.dp))
+            Tx(tr(R.string.name), nc.dim, 10, mono = true, modifier = Modifier.width(104.dp))
             TextBox(name, { name = it.take(20) }, Modifier.weight(1f))
         }
         labels.forEachIndexed { i, l ->
@@ -388,7 +390,7 @@ private fun PaletteEditor(
                 onSwatchClick = { activePicker = if (activePicker == i) null else i },
             )
         }
-        Note("Cores em hexadecimal de 6 dígitos, ex.: FCEE09")
+        Note(tr(R.string.colors_as_6_digit))
 
         // Prévia ao vivo combinando fundo, destaque, acento e alerta.
         val pBg = hexColor(vals[3], Color.Black)
@@ -404,9 +406,9 @@ private fun PaletteEditor(
                 .padding(8.dp)
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Tx(if (name.isBlank()) "PRÉVIA" else name.uppercase(), pY, 16, true, spacing = 2f)
-                Tx("acento", pC, 12, mono = true)
-                Tx("alerta", pR, 12, mono = true)
+                Tx(if (name.isBlank()) tr(R.string.preview) else name.uppercase(), pY, 16, true, spacing = 2f)
+                Tx(tr(R.string.accent_2), pC, 12, mono = true)
+                Tx(tr(R.string.alert_2), pR, 12, mono = true)
             }
         }
 
@@ -421,8 +423,8 @@ private fun PaletteEditor(
                         val clean = name.trim().replace("|", "").replace(";", "")
                         val bad = vals.indexOfFirst { parseHex(it) == null }
                         when {
-                            clean.isEmpty() -> err = "DÊ UM NOME À PALETA"
-                            bad >= 0 -> err = "COR INVÁLIDA EM ${labels[bad]}: use 6 dígitos hexadecimais"
+                            clean.isEmpty() -> err = tr(R.string.name_your_palette)
+                            bad >= 0 -> err = tr(R.string.invalid_color_fmt, labels[bad])
                             else -> onSave(
                                 paletteOf(
                                     initial?.key ?: ("c_" + System.currentTimeMillis()),
@@ -434,7 +436,7 @@ private fun PaletteEditor(
                     }
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
-            ) { Tx("SALVAR", Color.Black, 12, true, spacing = 2f) }
+            ) { Tx(tr(R.string.save), Color.Black, 12, true, spacing = 2f) }
             Box(
                 Modifier
                     .weight(1f)
@@ -442,7 +444,7 @@ private fun PaletteEditor(
                     .clickable { onCancel() }
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
-            ) { Tx("CANCELAR", nc.y, 12, true, spacing = 2f) }
+            ) { Tx(tr(R.string.cancel), nc.y, 12, true, spacing = 2f) }
         }
     }
 }
@@ -475,7 +477,7 @@ private fun PalettesBody(s: SettingsState, a: SettingsActions, current: NcPalett
                 .clickable { editing = null; open = true }
                 .padding(vertical = 9.dp),
             contentAlignment = Alignment.Center,
-        ) { Tx("+ CRIAR PALETA", nc.c, 12, true, spacing = 2f) }
+        ) { Tx(tr(R.string.create_palette), nc.c, 12, true, spacing = 2f) }
     } else {
         PaletteEditor(
             initial = editing,
@@ -514,117 +516,127 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
         ) {
             Tx("CONFIG // LAUNCHER", nc.y, 20, true, spacing = 2f)
             Box(Modifier.border(1.dp, nc.y).clickable { a.onClose() }.padding(horizontal = 10.dp, vertical = 3.dp)) {
-                Tx("FECHAR", nc.y, 11, true, spacing = 2f)
+                Tx(tr(R.string.close), nc.y, 11, true, spacing = 2f)
             }
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(nc.y))
 
         // Posição, visibilidade da linha guia e afastamento da borda da barra de navegação sobreposta.
-        Fold("BARRA DE NAVEGAÇÃO", startOpen = true, summary = when (s.navPos) { "l" -> "ESQUERDA"; "r" -> "DIREITA"; else -> "INFERIOR" }) {
-            Opts(listOf("INFERIOR" to "b", "ESQUERDA" to "l", "DIREITA" to "r"), s.navPos, a.onPos)
-            Opts(listOf("LINHA VISÍVEL" to true, "LINHA OCULTA" to false), s.guide, a.onGuide)
-            Tx("AFASTAMENTO DA BORDA (dp)", nc.dim, 10, mono = true)
+        // Idioma do app (AUTO segue o sistema: português se o sistema estiver em português; senão inglês).
+        Fold(
+            tr(R.string.language),
+            startOpen = false,
+            summary = when (s.lang) { "pt" -> "PORTUGUÊS"; "en" -> "ENGLISH"; else -> tr(R.string.auto) },
+        ) {
+            Opts(listOf(tr(R.string.auto) to "auto", "PORTUGUÊS" to "pt", "ENGLISH" to "en"), s.lang, a.onLang)
+            Note(tr(R.string.language_note))
+        }
+
+        Fold(tr(R.string.navigation_bar), startOpen = true, summary = when (s.navPos) { "l" -> tr(R.string.left); "r" -> tr(R.string.right); else -> tr(R.string.bottom) }) {
+            Opts(listOf(tr(R.string.bottom) to "b", tr(R.string.left) to "l", tr(R.string.right) to "r"), s.navPos, a.onPos)
+            Opts(listOf(tr(R.string.line_visible) to true, tr(R.string.line_hidden) to false), s.guide, a.onGuide)
+            Tx(tr(R.string.edge_offset_dp), nc.dim, 10, mono = true)
             Opts(listOf("0" to 0, "16" to 16, "32" to 32, "48" to 48), s.edgeInset, a.onInset)
-            Note("Aumente se a faixa de gesto brigar com o gesto do sistema. Nas laterais a barra fica um pouco acima do meio da tela.")
+            Note(tr(R.string.increase_this_if_the))
         }
 
         // Segunda faixa de gesto, na lateral oposta, que abre os apps recentes em cascata ou dial.
         Fold(
-            "ATALHO DE RECENTES",
+            tr(R.string.recents_shortcut),
             startOpen = false,
-            summary = when (s.recSide) { "off" -> "DESLIGADO"; "l" -> "ESQUERDA"; "r" -> "DIREITA"; else -> "AUTO" },
+            summary = when (s.recSide) { "off" -> tr(R.string.off); "l" -> tr(R.string.left); "r" -> tr(R.string.right); else -> tr(R.string.auto) },
         ) {
-            Tx("LADO", nc.dim, 10, mono = true)
-            Opts(listOf("AUTO" to "auto", "ESQ." to "l", "DIR." to "r", "DESLIG." to "off"), s.recSide, a.onRecSide)
-            Tx("ESTILO", nc.dim, 10, mono = true)
-            Opts(listOf("CASCATA" to 0, "DIAL" to 1), s.recStyle, a.onRecStyle)
-            Note("Deslize para dentro a partir da borda para abrir. AUTO usa o lado oposto ao da barra de navegação (com a barra embaixo, fica à esquerda). Toque num app para abrir, segure para tirar da lista. Mostra os apps abertos pelo launcher.")
+            Tx(tr(R.string.side), nc.dim, 10, mono = true)
+            Opts(listOf(tr(R.string.auto) to "auto", tr(R.string.left_2) to "l", tr(R.string.right_2) to "r", tr(R.string.off_2) to "off"), s.recSide, a.onRecSide)
+            Tx(tr(R.string.style), nc.dim, 10, mono = true)
+            Opts(listOf(tr(R.string.cascade) to 0, "DIAL" to 1), s.recStyle, a.onRecStyle)
+            Note(tr(R.string.swipe_inward_from_the))
         }
 
         // Alterna entre ícones monocromáticos/monogramas estilizados e ícones originais dos apps.
-        Fold("ÍCONES DOS APPS", startOpen = true, summary = if (s.iconMode == "real") "REAL" else "MONOGRAMA") {
-            Opts(listOf("MONOGRAMA" to "mono", "REAL" to "real"), s.iconMode, a.onIconMode)
+        Fold(tr(R.string.app_icons), startOpen = true, summary = if (s.iconMode == "real") "REAL" else tr(R.string.monogram)) {
+            Opts(listOf(tr(R.string.monogram) to "mono", "REAL" to "real"), s.iconMode, a.onIconMode)
         }
 
         // Estilo e quantidade máxima de notificações no painel da tela inicial.
-        Fold("NOTIFICAÇÕES", startOpen = false, summary = when (s.notifStyle) { "compact" -> "COMPACTO"; "hidden" -> "OCULTO"; else -> "DETALHADO" }) {
-            Tx("FORMATO DO PAINEL", nc.dim, 10, mono = true)
-            Opts(listOf("COMPACTO" to "compact", "DETALHADO" to "detail", "OCULTO" to "hidden"), s.notifStyle, a.onNotifStyle)
-            Tx("QUANTAS MOSTRAR", nc.dim, 10, mono = true)
+        Fold(tr(R.string.notifications), startOpen = false, summary = when (s.notifStyle) { "compact" -> tr(R.string.compact); "hidden" -> tr(R.string.hidden); else -> tr(R.string.detailed) }) {
+            Tx(tr(R.string.panel_format), nc.dim, 10, mono = true)
+            Opts(listOf(tr(R.string.compact) to "compact", tr(R.string.detailed) to "detail", tr(R.string.hidden) to "hidden"), s.notifStyle, a.onNotifStyle)
+            Tx(tr(R.string.how_many_to_show), nc.dim, 10, mono = true)
             Opts(listOf("3" to 3, "5" to 5, "8" to 8), s.notifMax, a.onNotifMax)
-            Note("Vale só para o painel NOTIFICAÇÕES da tela inicial. O visual das notificações do sistema (barra de cima e pop-ups) é controlado pelo próprio sistema e um launcher não consegue trocá-lo. OCULTO mostra só o nome do app.")
+            Note(tr(R.string.applies_only_to_the))
         }
 
         // Onde o papel de parede do tema é aplicado.
         Fold(
-            "PAPEL DE PAREDE DO TEMA",
+            tr(R.string.theme_wallpaper),
             startOpen = false,
-            summary = when (s.wpTarget) { "both" -> "BLOQUEIO + INÍCIO"; "lock" -> "BLOQUEIO"; else -> "DESLIGADO" },
+            summary = when (s.wpTarget) { "both" -> tr(R.string.lock_home); "lock" -> tr(R.string.lock); else -> tr(R.string.off) },
         ) {
-            Tx("APLICAR EM", nc.dim, 10, mono = true)
+            Tx(tr(R.string.apply_to), nc.dim, 10, mono = true)
             Opts(
-                listOf("BLOQUEIO + INÍCIO" to "both", "SÓ BLOQUEIO" to "lock", "DESLIGADO" to "off"),
+                listOf(tr(R.string.lock_home) to "both", tr(R.string.lock_only) to "lock", tr(R.string.off) to "off"),
                 s.wpTarget, a.onWpTarget,
             )
-            Note("A imagem é gerada com as cores da paleta ativa e muda quando você troca de paleta. DESLIGADO não altera o papel de parede do sistema.")
+            Note(tr(R.string.the_image_is_generated))
         }
 
         // Configuração e testes de animações/efeitos visuais de notificação para telas OLED.
         Fold(
-            "EFEITO DE NOTIFICAÇÃO (OLED)",
+            tr(R.string.notification_effect_oled),
             startOpen = false,
-            summary = when (s.fxMode) { "glitch" -> "GLITCH"; "crt" -> "CRT"; "matrix" -> "MATRIX"; else -> "DESLIGADO" },
+            summary = when (s.fxMode) { "glitch" -> "GLITCH"; "crt" -> "CRT"; "matrix" -> "MATRIX"; else -> tr(R.string.off) },
         ) {
-            Tx("EFEITO", nc.dim, 10, mono = true)
+            Tx(tr(R.string.effect), nc.dim, 10, mono = true)
             Opts(
-                listOf("DESLIGADO" to "off", "GLITCH" to "glitch", "CRT" to "crt", "MATRIX" to "matrix"),
+                listOf(tr(R.string.off) to "off", "GLITCH" to "glitch", "CRT" to "crt", "MATRIX" to "matrix"),
                 s.fxMode, a.onFxMode,
             )
-            Tx("DURAÇÃO (s)", nc.dim, 10, mono = true)
+            Tx(tr(R.string.duration_s), nc.dim, 10, mono = true)
             Opts(listOf("3" to 3, "5" to 5, "8" to 8), s.fxSecs, a.onFxSecs)
-            Tx("COM A TELA LIGADA", nc.dim, 10, mono = true)
-            Opts(listOf("POR CIMA DOS APPS" to true, "NÃO MOSTRAR" to false), s.fxOver, a.onFxOver)
-            Tx("COM A TELA APAGADA", nc.dim, 10, mono = true)
-            Opts(listOf("ACENDER E MOSTRAR" to true, "NÃO ACENDER" to false), s.fxWake, a.onFxWake)
-            Note("Usa o serviço de acessibilidade e o acesso a notificações. O efeito é desenhado por cima: não distorce o conteúdo dos apps. Com a tela apagada, o fundo preto deixa os pixels de uma tela OLED desligados. Não aparece com o modo Não Perturbe ligado. Tocar na tela durante o efeito fecha o efeito e não apaga a tela.")
-            if (!s.a11yRunning) Note("O serviço de acessibilidade não está rodando: ative-o em Permissões e serviços.")
+            Tx(tr(R.string.with_the_screen_on), nc.dim, 10, mono = true)
+            Opts(listOf(tr(R.string.over_apps) to true, tr(R.string.don_t_show) to false), s.fxOver, a.onFxOver)
+            Tx(tr(R.string.with_the_screen_off), nc.dim, 10, mono = true)
+            Opts(listOf(tr(R.string.wake_and_show) to true, tr(R.string.don_t_wake) to false), s.fxWake, a.onFxWake)
+            Note(tr(R.string.uses_the_accessibility_service))
+            if (!s.a11yRunning) Note(tr(R.string.the_accessibility_service_is))
         }
 
         // Seleção e criação/edição de paletas de cores.
-        Fold("PALETAS DE CORES", startOpen = false, summary = current.name) {
+        Fold(tr(R.string.color_palettes), startOpen = false, summary = current.name) {
             PalettesBody(s, a, current)
         }
 
         // Filtros de cor/escurecimento (paleta, âmbar e escurecimento) e intensidade.
         Fold(
-            "FILTROS DE TELA",
+            tr(R.string.screen_filters),
             startOpen = false,
             summary = when (s.filterMode) {
-                "pal" -> "PALETA"
-                "amber" -> "ÂMBAR"
-                "dim" -> "ESCURO"
-                else -> "DESLIGADO"
+                "pal" -> tr(R.string.palette)
+                "amber" -> tr(R.string.amber)
+                "dim" -> tr(R.string.dark)
+                else -> tr(R.string.off)
             } + if (s.filterMode == "off") "" else " " + s.filterLevel + "%",
         ) {
-            Tx("MODO", nc.dim, 10, mono = true)
+            Tx(tr(R.string.mode), nc.dim, 10, mono = true)
             Opts(
-                listOf("DESLIGADO" to "off", "PALETA" to "pal"),
+                listOf(tr(R.string.off) to "off", tr(R.string.palette) to "pal"),
                 s.filterMode, a.onFilterMode,
             )
             Opts(
-                listOf("ÂMBAR" to "amber", "ESCURO" to "dim"),
+                listOf(tr(R.string.amber) to "amber", tr(R.string.dark) to "dim"),
                 s.filterMode, a.onFilterMode,
             )
-            Tx("INTENSIDADE (%)", nc.dim, 10, mono = true)
+            Tx(tr(R.string.intensity), nc.dim, 10, mono = true)
             Opts(listOf("20" to 20, "40" to 40, "60" to 60, "80" to 80), s.filterLevel, a.onFilterLevel)
-            Note("PALETA: tinge a tela com a cor de destaque da paleta. ÂMBAR: tom quente para descansar os olhos. ESCURO: escurece a tela.")
+            Note(tr(R.string.palette_tints_the_screen))
             if (s.filterMode != "off" && !s.a11yRunning) {
-                Note("Este filtro usa o serviço de acessibilidade: ative-o em Permissões e serviços para o filtro aparecer por cima dos outros apps.")
+                Note(tr(R.string.this_filter_uses_the))
             }
         }
 
         // Coordenadas manuais ou automáticas para consulta da previsão do tempo.
-        Fold("PREVISÃO: COORDENADAS", startOpen = false, summary = if (s.lat.isBlank()) "AUTO" else "MANUAL") {
+        Fold(tr(R.string.forecast_coordinates), startOpen = false, summary = if (s.lat.isBlank()) tr(R.string.auto) else tr(R.string.manual)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
                     Tx("LATITUDE", nc.dim, 10, mono = true)
@@ -635,24 +647,24 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
                     TextBox(s.lon, a.onLon)
                 }
             }
-            Note("Vazio = usa a última localização (precisa da permissão de localização).")
+            Note(tr(R.string.empty_uses_the_last))
         }
 
         // Atalhos para launcher padrão, notificações, acessibilidade (incluindo reativação se parado) e permissões.
-        Fold("PERMISSÕES E SERVIÇOS", startOpen = true) {
-            StatusLine("Definir como launcher padrão", null, "ABRIR", a.openHome)
-            StatusLine("Acesso a notificações (mídia e painel)", s.notifOk, "ABRIR", a.openNotif)
+        Fold(tr(R.string.permissions_and_services), startOpen = true) {
+            StatusLine(tr(R.string.set_as_default_launcher), null, tr(R.string.open), a.openHome)
+            StatusLine(tr(R.string.notification_access_media_and), s.notifOk, tr(R.string.open), a.openNotif)
             val stalled = s.a11yOk && !s.a11yRunning
             StatusLine(
-                "Serviço de acessibilidade (botões de navegação)",
+                tr(R.string.accessibility_service_navigation_buttons),
                 if (stalled) false else s.a11yOk,
-                "ABRIR",
+                tr(R.string.open),
                 a.openA11y,
             )
             if (stalled) {
-                Note("O serviço está marcado como ligado, mas parou de rodar (acontece ao limpar os apps recentes). Abra a acessibilidade e desligue e ligue o serviço de novo.")
+                Note(tr(R.string.the_service_is_marked))
             }
-            StatusLine("Localização (nome do Wi-Fi)", s.locOk, "PEDIR", a.askLoc)
+            StatusLine(tr(R.string.location_wi_fi_name), s.locOk, tr(R.string.request), a.askLoc)
         }
         Spacer(Modifier.height(30.dp))
     }

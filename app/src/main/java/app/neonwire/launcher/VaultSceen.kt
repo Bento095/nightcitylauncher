@@ -50,20 +50,20 @@ fun VaultScreen(
     var editingId by remember { mutableStateOf<String?>(null) }
     var titleInput by remember { mutableStateOf("") }
     var bodyInput by remember { mutableStateOf("") }
-    var statusMsg by remember { mutableStateOf("PRONTO // COFRE ATIVO") }
+    var statusMsg by remember { mutableStateOf(tr(R.string.ready_vault_active)) }
 
     fun startNewNote(prefillBody: String = "") {
         editingId = null
         titleInput = ""
         bodyInput = prefillBody
-        statusMsg = "NOVO REGISTRO"
+        statusMsg = tr(R.string.new_entry)
     }
 
     fun editExisting(item: Prefs.VaultEntry) {
         editingId = item.id
         titleInput = item.title
         bodyInput = item.body
-        statusMsg = "EDITANDO // ${item.title.ifBlank { "SEM TÍTULO" }.uppercase()}"
+        statusMsg = tr(R.string.editing_fmt, item.title.ifBlank { tr(R.string.untitled) }.uppercase())
     }
 
     fun readClipboardText(): String? {
@@ -74,7 +74,7 @@ fun VaultScreen(
 
     fun copyToClipboard(text: String, label: String = "vault") {
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
-        statusMsg = "COPIADO PARA ÁREA DE TRANSFERÊNCIA"
+        statusMsg = tr(R.string.copied_to_clipboard)
     }
 
     Column(
@@ -93,7 +93,7 @@ fun VaultScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
-                Tx("COFRE // VAULT", nc.y, 24, true, spacing = 2f)
+                Tx(tr(R.string.vault), nc.y, 24, true, spacing = 2f)
                 Tx(statusMsg, nc.c, 10, mono = true)
             }
             Box(
@@ -110,8 +110,8 @@ fun VaultScreen(
         Box(Modifier.fillMaxWidth().height(2.dp).background(nc.y))
 
         // Editor / Área de colar e gerenciar conteúdo
-        Panel("BLOCO DE NOTAS // EDITOR", if (editingId == null) "NOVO" else "EDITAR") {
-            Tx("TÍTULO", nc.dim, 10, mono = true)
+        Panel(tr(R.string.notepad_editor), if (editingId == null) tr(R.string.new_entry_label) else tr(R.string.edit)) {
+            Tx(tr(R.string.title), nc.dim, 10, mono = true)
             Spacer(Modifier.height(3.dp))
             Box(
                 Modifier
@@ -120,7 +120,7 @@ fun VaultScreen(
                     .border(1.dp, nc.c.copy(alpha = 0.45f))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
-                if (titleInput.isEmpty()) Tx("ex.: nota rápida, comando, lembrete...", nc.off, 12, mono = true)
+                if (titleInput.isEmpty()) Tx(tr(R.string.e_g_quick_note), nc.off, 12, mono = true)
                 BasicTextField(
                     value = titleInput,
                     onValueChange = { titleInput = it },
@@ -137,7 +137,7 @@ fun VaultScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Tx("CONTEÚDO", nc.dim, 10, mono = true)
+                Tx(tr(R.string.content), nc.dim, 10, mono = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     // Colar direto no editor atual
                     Box(
@@ -147,14 +147,14 @@ fun VaultScreen(
                                 val pasted = readClipboardText()
                                 if (!pasted.isNullOrEmpty()) {
                                     bodyInput = if (bodyInput.isEmpty()) pasted else "$bodyInput\n$pasted"
-                                    statusMsg = "CONTEÚDO COLADO NO EDITOR"
+                                    statusMsg = tr(R.string.content_pasted_into_editor)
                                 } else {
-                                    statusMsg = "ÁREA DE TRANSFERÊNCIA VAZIA"
+                                    statusMsg = tr(R.string.clipboard_empty)
                                 }
                             }
                             .padding(horizontal = 7.dp, vertical = 2.dp),
                     ) {
-                        Tx("COLAR", nc.c, 10, true, mono = true)
+                        Tx(tr(R.string.paste), nc.c, 10, true, mono = true)
                     }
                     // Colar e já salvar como novo item no cofre
                     Box(
@@ -170,14 +170,14 @@ fun VaultScreen(
                                         updatedAt = System.currentTimeMillis(),
                                     )
                                     onSaveEntry(entry)
-                                    statusMsg = "COLADO E SALVO NO COFRE"
+                                    statusMsg = tr(R.string.pasted_and_saved_to)
                                 } else {
-                                    statusMsg = "NADA PARA COLAR"
+                                    statusMsg = tr(R.string.nothing_to_paste)
                                 }
                             }
                             .padding(horizontal = 7.dp, vertical = 2.dp),
                     ) {
-                        Tx("COLAR+SALVAR", nc.y, 10, true, mono = true)
+                        Tx(tr(R.string.paste_save), nc.y, 10, true, mono = true)
                     }
                 }
             }
@@ -191,7 +191,7 @@ fun VaultScreen(
                     .border(1.dp, nc.y.copy(alpha = 0.45f))
                     .padding(8.dp),
             ) {
-                if (bodyInput.isEmpty()) Tx("> digite ou cole textos, links, snippets ou anotações...", nc.off, 11, mono = true)
+                if (bodyInput.isEmpty()) Tx(tr(R.string.type_or_paste_text), nc.off, 11, mono = true)
                 BasicTextField(
                     value = bodyInput,
                     onValueChange = { bodyInput = it },
@@ -211,21 +211,21 @@ fun VaultScreen(
                             if (titleInput.isNotBlank() || bodyInput.isNotBlank()) {
                                 val entry = Prefs.VaultEntry(
                                     id = editingId ?: UUID.randomUUID().toString(),
-                                    title = titleInput.trim().ifBlank { "NOTA" },
+                                    title = titleInput.trim().ifBlank { tr(R.string.note) },
                                     body = bodyInput,
                                     updatedAt = System.currentTimeMillis(),
                                 )
                                 onSaveEntry(entry)
                                 startNewNote()
-                                statusMsg = "REGISTRO SALVO"
+                                statusMsg = tr(R.string.entry_saved)
                             } else {
-                                statusMsg = "PREENCHA TÍTULO OU CONTEÚDO"
+                                statusMsg = tr(R.string.fill_in_title_or)
                             }
                         }
                         .padding(vertical = 7.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Tx("SALVAR", Color.Black, 11, true, mono = true)
+                    Tx(tr(R.string.save), Color.Black, 11, true, mono = true)
                 }
 
                 Box(
@@ -235,12 +235,12 @@ fun VaultScreen(
                         .clickable {
                             val combined = if (titleInput.isNotBlank()) "$titleInput\n$bodyInput" else bodyInput
                             if (combined.isNotBlank()) copyToClipboard(combined, titleInput.ifBlank { "vault" })
-                            else statusMsg = "NADA PARA COPIAR"
+                            else statusMsg = tr(R.string.nothing_to_copy)
                         }
                         .padding(vertical = 7.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Tx("COPIAR", nc.c, 11, true, mono = true)
+                    Tx(tr(R.string.copy), nc.c, 11, true, mono = true)
                 }
 
                 Box(
@@ -252,23 +252,23 @@ fun VaultScreen(
                             startNewNote()
                             if (idToDelete != null) {
                                 onDeleteEntry(idToDelete)
-                                statusMsg = "REGISTRO REMOVIDO"
+                                statusMsg = tr(R.string.entry_removed)
                             } else {
-                                statusMsg = "CAMPOS LIMPOS"
+                                statusMsg = tr(R.string.fields_cleared)
                             }
                         }
                         .padding(vertical = 7.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Tx(if (editingId != null) "EXCLUIR" else "LIMPAR", nc.r, 11, true, mono = true)
+                    Tx(if (editingId != null) tr(R.string.delete) else tr(R.string.clear_2), nc.r, 11, true, mono = true)
                 }
             }
         }
 
         // Lista gerenciável de notas salvas no cofre
-        Panel("ITENS ARMAZENADOS", "${entries.size} SALVOS", accent = nc.c, tagColor = nc.y) {
+        Panel(tr(R.string.stored_items), tr(R.string.saved_fmt, entries.size), accent = nc.c, tagColor = nc.y) {
             if (entries.isEmpty()) {
-                Tx("> cofre vazio. cole ou escreva algo acima.", nc.dim, 11, mono = true, modifier = Modifier.padding(4.dp))
+                Tx(tr(R.string.vault_empty_paste_or), nc.dim, 11, mono = true, modifier = Modifier.padding(4.dp))
             }
             entries.forEach { item ->
                 Column(
@@ -286,14 +286,14 @@ fun VaultScreen(
                     ) {
                         Tx(item.title.uppercase(), nc.y, 14, true, spacing = 1f, modifier = Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Tx("EDITAR", nc.c, 10, true, mono = true, modifier = Modifier.clickable { editExisting(item) })
-                            Tx("COPIAR", nc.y, 10, true, mono = true, modifier = Modifier.clickable {
+                            Tx(tr(R.string.edit), nc.c, 10, true, mono = true, modifier = Modifier.clickable { editExisting(item) })
+                            Tx(tr(R.string.copy), nc.y, 10, true, mono = true, modifier = Modifier.clickable {
                                 copyToClipboard(item.body, item.title)
                             })
                             Tx("✕", nc.r, 11, true, mono = true, modifier = Modifier.clickable {
                                 if (editingId == item.id) startNewNote()
                                 onDeleteEntry(item.id)
-                                statusMsg = "ITEM EXCLUÍDO"
+                                statusMsg = tr(R.string.item_deleted)
                             })
                         }
                     }

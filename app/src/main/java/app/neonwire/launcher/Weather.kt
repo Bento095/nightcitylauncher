@@ -16,15 +16,15 @@ data class WxSlot(val label: String, val temp: Int, val glyph: String)
 data class WxData(val temp: Int, val text: String, val glyph: String, val rain: Int, val slots: List<WxSlot>)
 
 private fun wmo(code: Int): Pair<String, String> = when (code) {
-    0 -> "LIMPO" to "☀"
-    1, 2 -> "PARCIAL" to "☁"
-    3 -> "NUBLADO" to "☁"
-    45, 48 -> "NEBLINA" to "☁"
-    in 51..57 -> "GAROA" to "☂"
-    in 61..67 -> "CHUVA" to "☂"
-    in 71..77, 85, 86 -> "NEVE" to "❄"
-    in 80..82 -> "PANCADAS" to "☂"
-    in 95..99 -> "TEMPESTADE" to "⚡"
+    0 -> tr(R.string.clear) to "☀"
+    1, 2 -> tr(R.string.partly) to "☁"
+    3 -> tr(R.string.cloudy) to "☁"
+    45, 48 -> tr(R.string.fog) to "☁"
+    in 51..57 -> tr(R.string.drizzle) to "☂"
+    in 61..67 -> tr(R.string.rain) to "☂"
+    in 71..77, 85, 86 -> tr(R.string.snow) to "❄"
+    in 80..82 -> tr(R.string.showers) to "☂"
+    in 95..99 -> tr(R.string.storm) to "⚡"
     else -> "--" to "·"
 }
 
@@ -58,8 +58,8 @@ suspend fun fetchWeather(ctx: Context, latTxt: String, lonTxt: String): Pair<WxD
                 lonTxt.replace(',', '.').trim().toDoubleOrNull()?.let { lo -> la to lo }
             }
             val pos = manual ?: lastLocation(ctx)
-                ?: return@withContext null to "DEFINA COORDENADAS EM CONFIG"
-            val key = "%.2f,%.2f".format(java.util.Locale.US, pos.first, pos.second)
+                ?: return@withContext null to tr(R.string.set_coordinates_in_config)
+            val key = "%.2f,%.2f".format(java.util.Locale.US, pos.first, pos.second) + "|" + Loc.lang()
             if (cache != null && cacheKey == key && System.currentTimeMillis() - cacheAt < 30 * 60 * 1000L) {
                 return@withContext cache to ""
             }
@@ -85,7 +85,7 @@ suspend fun fetchWeather(ctx: Context, latTxt: String, lonTxt: String): Pair<WxD
             var idx = 0
             for (i in 0 until times.length()) if (times.getString(i).take(13) <= now) idx = i
             val slots = ArrayList<WxSlot>()
-            slots.add(WxSlot("AGORA", t, cg))
+            slots.add(WxSlot(tr(R.string.now), t, cg))
             for (d in intArrayOf(3, 6)) {
                 val k = (idx + d).coerceAtMost(times.length() - 1)
                 slots.add(WxSlot("+${d}H", Math.round(temps.getDouble(k)).toInt(), wmo(hc.optInt(k, 0)).second))
@@ -94,7 +94,7 @@ suspend fun fetchWeather(ctx: Context, latTxt: String, lonTxt: String): Pair<WxD
             val mx = dl.getJSONArray("temperature_2m_max")
             val dc = dl.getJSONArray("weather_code")
             if (mx.length() > 1) {
-                slots.add(WxSlot("AMANHÃ", Math.round(mx.getDouble(1)).toInt(), wmo(dc.optInt(1, 0)).second))
+                slots.add(WxSlot(tr(R.string.tomorrow), Math.round(mx.getDouble(1)).toInt(), wmo(dc.optInt(1, 0)).second))
             }
             val data = WxData(t, ct, cg, pp.optInt(idx, 0), slots)
             cache = data
@@ -102,6 +102,6 @@ suspend fun fetchWeather(ctx: Context, latTxt: String, lonTxt: String): Pair<WxD
             cacheAt = System.currentTimeMillis()
             data to ""
         } catch (e: Exception) {
-            null to "SEM CONEXÃO"
+            null to tr(R.string.no_connection)
         }
     }

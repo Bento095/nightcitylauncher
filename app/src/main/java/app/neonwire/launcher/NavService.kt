@@ -250,7 +250,7 @@ class NavService : AccessibilityService() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(tv("> " + label.uppercase(), 11f, cyan))
-            addView(tv(title.ifBlank { item.title.ifBlank { "(sem título)" } }, 14f, android.graphics.Color.WHITE).apply {
+            addView(tv(title.ifBlank { item.title.ifBlank { tr(R.string.untitled_2) } }, 14f, android.graphics.Color.WHITE).apply {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
@@ -488,7 +488,7 @@ class NavService : AccessibilityService() {
     private fun agoText(ms: Long): String {
         val m = ms / 60000L
         return when {
-            m < 1 -> "AGORA"
+            m < 1 -> tr(R.string.now)
             m < 60 -> "$m MIN"
             m < 1440 -> "${m / 60} H"
             else -> "${m / 1440} D"

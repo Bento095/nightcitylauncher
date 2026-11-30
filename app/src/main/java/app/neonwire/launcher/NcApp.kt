@@ -31,6 +31,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +79,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
     // --- Estados reativos espelhando as configurações salvas em `Prefs` ---
     var palKey by remember { mutableStateOf(prefs.palKey) }
     var navPos by remember { mutableStateOf(prefs.navPos) }
+    var lang by remember { mutableStateOf(prefs.lang) }
     var recSide by remember { mutableStateOf(prefs.recSide) }
     var recStyle by remember { mutableStateOf(prefs.recStyle) }
     var guide by remember { mutableStateOf(prefs.guide) }
@@ -231,8 +233,8 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
 
     // Previsão do tempo (atualiza a cada 30 min com base na latitude/longitude configuradas).
     var wx by remember { mutableStateOf<WxData?>(null) }
-    var wxMsg by remember { mutableStateOf("CARREGANDO...") }
-    LaunchedEffect(app.resumeTick, lat, lon) {
+    var wxMsg by remember { mutableStateOf(tr(R.string.loading)) }
+    LaunchedEffect(app.resumeTick, lat, lon, lang) {
         delay(500)
         while (true) {
             val (d, m) = fetchWeather(ctx, lat, lon)
@@ -305,6 +307,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         palKey = palKey,
         custom = customPals,
         navPos = navPos,
+        lang = lang,
         recSide = recSide,
         recStyle = recStyle,
         guide = guide,
@@ -346,6 +349,11 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
             }
         },
         onPos = { navPos = it; prefs.navPos = it },
+        onLang = {
+            prefs.lang = it
+            Loc.refresh()
+            lang = it
+        },
         onRecSide = { recSide = it; prefs.recSide = it },
         onRecStyle = { recStyle = it; prefs.recStyle = it },
         onGuide = { guide = it; prefs.guide = it },
@@ -376,6 +384,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
 
     // --- Fornece a paleta ativa via CompositionLocal e monta as camadas da UI ---
     CompositionLocalProvider(LocalNc provides nc) {
+        key(lang) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(nc.bg2, nc.bg)))) {
             // 1. Tela inicial principal
             HomeScreen(
@@ -514,5 +523,6 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
                 }
             }
         }
-    }
+            }
+}
 }

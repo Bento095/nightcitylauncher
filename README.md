@@ -329,6 +329,21 @@ Previsto para versões futuras:
 - Busca universal (apps, contatos, web) e emblemas de notificação nos ícones.
 - Menu de atalhos ao segurar um app (informações, desinstalar, ocultar).
 
+## Idiomas
+
+O app tem **português** e **inglês**. Em Config > **IDIOMA** há três opções:
+
+| Opção | Comportamento |
+| --- | --- |
+| **AUTO** (padrão) | Segue o sistema: português se o sistema estiver em português; qualquer outro idioma usa inglês |
+| **PORTUGUÊS** / **ENGLISH** | Força o idioma, sem depender do sistema |
+
+No Android 13 ou mais novo o app também aparece na tela de idioma por app do sistema (`res/xml/locales_config.xml`).
+
+Como funciona: os textos ficam em `res/values/strings.xml` (inglês, padrão) e `res/values-pt/strings.xml` (português). No código, use `tr(R.string.chave)`, definido em `I18n.kt`, que vale em telas, serviços e Canvas e respeita a escolha do usuário. Trocar o idioma refaz a interface na hora, sem reiniciar.
+
+Para adicionar um idioma: crie `res/values-xx/strings.xml` com todas as chaves, acrescente `<locale android:name="xx" />` em `locales_config.xml` e uma opção no seletor de `Settings.kt`.
+
 ## Créditos e avisos
 
 - Neonwire é um projeto independente e **não tem relação** com nenhum jogo, estúdio ou marca. O visual é inspirado em estéticas neon, terminal e retrofuturista; qualquer semelhança de cores ou de estilo é de gênero, não de afiliação.

@@ -13,6 +13,11 @@ class Prefs(ctx: Context) {
         get() = sp.getString("navPos", "b") ?: "b"
         set(v) { sp.edit().putString("navPos", v).apply() }
 
+    /** Idioma do app: "auto" (segue o sistema), "pt" ou "en". */
+    var lang: String
+        get() = sp.getString("lang", "auto") ?: "auto"
+        set(v) { sp.edit().putString("lang", v).apply() }
+
     /** Atalho de recentes: "auto" (lado oposto à barra; barra embaixo = esquerda), "l", "r" ou "off". */
     var recSide: String
         get() = sp.getString("recSide", "auto") ?: "auto"

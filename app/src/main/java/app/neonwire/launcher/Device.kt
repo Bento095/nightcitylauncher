@@ -220,5 +220,5 @@ class DeviceState(private val ctx: Context) {
     }
 
     /** Sem a permissão de estado do telefone não dá para distinguir 4G de 5G; mostra só "MÓVEL". */
-    private fun mobileType(): String = "MÓVEL"
+    private fun mobileType(): String = tr(R.string.mobile)
 }

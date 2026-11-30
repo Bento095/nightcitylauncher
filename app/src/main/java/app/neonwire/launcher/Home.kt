@@ -61,13 +61,13 @@ private fun timeNow(): String =
 // Monta a linha de data exibida na faixa de status inferior do topo rolável.
 private fun dateLine(): String {
     val d = java.time.LocalDate.now()
-    return "DATA %02d %02d %04d".format(d.dayOfMonth, d.monthValue, d.year)
+    return tr(R.string.date_fmt, d.dayOfMonth, d.monthValue, d.year)
 }
 
 // Converte um timestamp em milissegundos em tempo decorrido compacto ("AGORA", "15M", "3H").
 private fun ago(ms: Long): String {
     val m = (System.currentTimeMillis() - ms) / 60000
-    return if (m < 1) "AGORA" else if (m < 60) "${m}M" else "${m / 60}H"
+    return if (m < 1) tr(R.string.now) else if (m < 60) "${m}M" else "${m / 60}H"
 }
 
 // Formata duração/posição de mídia em milissegundos como "MM:SS".
@@ -133,17 +133,17 @@ fun MediaCard(media: MediaState, onNeedAccess: () -> Unit, onOpenPlayer: () -> U
     val pos = media.position(now)
     val dur = media.durationMs
     val title = when {
-        !media.hasAccess -> "ATIVAR CONTROLE DE MÍDIA"
-        media.hasSession -> media.title.ifBlank { "SEM TÍTULO" }.uppercase()
-        else -> "NENHUMA MÍDIA TOCANDO"
+        !media.hasAccess -> tr(R.string.enable_media_control)
+        media.hasSession -> media.title.ifBlank { tr(R.string.untitled) }.uppercase()
+        else -> tr(R.string.no_media_playing)
     }
     val tag = when {
-        !media.hasAccess -> "TOQUE"
+        !media.hasAccess -> tr(R.string.tap)
         media.hasSession -> media.appLabel.uppercase()
         else -> "PLAYER"
     }
     val info = when {
-        !media.hasAccess -> "acesso a notificações"
+        !media.hasAccess -> tr(R.string.notification_access)
         media.hasSession -> (if (media.artist.isNotBlank()) media.artist + "  " else "") + fmt(pos) + "/" + fmt(dur)
         else -> "--:--"
     }
@@ -363,7 +363,7 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.height(3.dp))
                     Row {
-                        val line = if (device.airplane) "NET: MODO AVIÃO" else "NET: " + device.netText
+                        val line = if (device.airplane) tr(R.string.net_airplane_mode) else "NET: " + device.netText
                         Tx(line, nc.y, 11, true, mono = true)
                         val bars = if (device.airplane) 0 else device.netBars
                         Tx(" " + "▮".repeat(bars) + "▯".repeat(4 - bars), nc.c, 11, mono = true)
@@ -402,7 +402,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Tx("SKYWATCH // PREVISÃO", nc.c, 14, true, spacing = 2f)
+                Tx(tr(R.string.skywatch_forecast), nc.c, 14, true, spacing = 2f)
                 val right = if (wx != null) "%+d°C %s %s %d%%".format(wx.temp, wx.glyph, wx.text, wx.rain) else wxMsg
                 Tx(right, nc.c, 11, mono = true)
             }
@@ -457,9 +457,9 @@ fun HomeScreen(
             }
 
             // --- Recentes: até 8 aplicativos abertos recentemente ---
-            Panel("RECENTES", "ÚLTIMOS") {
+            Panel(tr(R.string.recents), tr(R.string.latest)) {
                 if (recents.isEmpty()) {
-                    Tx("> nenhum app recente", nc.dim, 12, mono = true, modifier = Modifier.padding(4.dp))
+                    Tx(tr(R.string.no_recent_apps), nc.dim, 12, mono = true, modifier = Modifier.padding(4.dp))
                 }
                 recents.take(8).forEachIndexed { i, (app, t) ->
                     val indexLabel = (i + 1).toString().padStart(2, '0')
@@ -484,13 +484,13 @@ fun HomeScreen(
 
             // --- Diagnóstico do sistema (toque alterna economia de energia / abre ajustes) ---
             Panel(
-                "DIAGNÓSTICO",
-                "ENERGIA: " + (if (device.saver) "ECONOMIA" else "NORMAL") + " ▸",
+                tr(R.string.diagnostics),
+                tr(R.string.power_fmt, if (device.saver) tr(R.string.power_saver) else tr(R.string.power_normal)),
                 modifier = Modifier.clickable { onPower() },
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Stat("RAM", "${device.ramPct}%", device.ramPct, device.ramPct > 85, Modifier.weight(1f))
-                    Stat("ARMAZ.", "${device.diskPct}%", device.diskPct, device.diskPct > 90, Modifier.weight(1f), onClick = onStorage)
+                    Stat(tr(R.string.disk), "${device.diskPct}%", device.diskPct, device.diskPct > 90, Modifier.weight(1f), onClick = onStorage)
                 }
                 Spacer(Modifier.height(5.dp))
                 // Temperatura da bateria vem em décimos de grau Celsius (ex.: 320 -> 32°C).
@@ -507,7 +507,7 @@ fun HomeScreen(
             val dHover = host.info?.let { host.daemonSlotAt(it.pos) } ?: -1
             val dragFrom = host.info?.from ?: -2
             val filled = daemons.count { it != null }
-            Panel("NÚCLEO", "FIXADOS $filled/$DAEMON_SLOTS", accent = nc.c, tagColor = nc.y) {
+            Panel(tr(R.string.core), tr(R.string.pinned_fmt, filled, DAEMON_SLOTS), accent = nc.c, tagColor = nc.y) {
                 for (i in 0 until DAEMON_SLOTS) {
                     val app = daemons.getOrNull(i)?.let { apps[it] }
                     val hv = dHover == i
@@ -540,7 +540,7 @@ fun HomeScreen(
                         )
                         Box(Modifier.weight(1f)) {
                             Tx(
-                                app?.label?.uppercase() ?: "[ LIVRE ]",
+                                app?.label?.uppercase() ?: tr(R.string.empty),
                                 if (app != null) fg else if (hv) Color.Black else nc.off,
                                 15,
                                 true,
@@ -556,7 +556,7 @@ fun HomeScreen(
                 }
                 if (filled == 0) {
                     Tx(
-                        "> segure um app na gaveta e solte aqui",
+                        tr(R.string.hold_an_app_in),
                         nc.dim,
                         10,
                         mono = true,
@@ -675,7 +675,7 @@ fun Dock(
             } else {
                 Modifier.weight(1f)
             }
-            DockCell(m, app?.mono ?: "+", app?.label ?: "LIVRE", app?.pkg, app == null, hover == i, realIcons) {
+            DockCell(m, app?.mono ?: "+", app?.label ?: tr(R.string.empty_2), app?.pkg, app == null, hover == i, realIcons) {
                 if (app != null && !host.blockClicks) onOpen(app.pkg)
             }
         }
@@ -738,15 +738,15 @@ private fun NotifPanel(
     onClear: () -> Unit,
 ) {
     val nc = LocalNc.current
-    Panel("NOTIFICAÇÕES", if (hasAccess) "${items.size} ATIVAS" else "SEM ACESSO") {
+    Panel(tr(R.string.notifications), if (hasAccess) tr(R.string.active_fmt, items.size) else tr(R.string.no_access)) {
         if (!hasAccess) {
             Tx(
-                "> toque para liberar o acesso a notificações",
+                tr(R.string.tap_to_allow_notification),
                 nc.dim, 11, mono = true, maxLines = 2,
                 modifier = Modifier.clickable { onAccess() }.padding(4.dp),
             )
         } else if (items.isEmpty()) {
-            Tx("> nenhuma notificação", nc.dim, 12, mono = true, modifier = Modifier.padding(4.dp))
+            Tx(tr(R.string.no_notifications), nc.dim, 12, mono = true, modifier = Modifier.padding(4.dp))
         }
         items.take(max).forEachIndexed { i, n ->
             val hot = i == 0
@@ -770,7 +770,7 @@ private fun NotifPanel(
                                 Tx(n.app.uppercase(), nc.c, 10, mono = true)
                                 Tx(ago(n.time), nc.dim, 10, mono = true)
                             }
-                            Tx(n.title.ifBlank { "(sem título)" }, if (hot) Color.White else nc.y, 14, true)
+                            Tx(n.title.ifBlank { tr(R.string.untitled_2) }, if (hot) Color.White else nc.y, 14, true)
                             if (n.text.isNotBlank()) Tx(n.text, nc.dim, 10, mono = true, maxLines = 2)
                         }
                     }
@@ -784,7 +784,7 @@ private fun NotifPanel(
             Tx("+${items.size - max} ...", nc.dim, 10, mono = true, modifier = Modifier.padding(start = 6.dp))
         }
         if (items.size > 1) {
-            Tx("[ LIMPAR TUDO ]", nc.c, 10, true, mono = true, modifier = Modifier.clickable { onClear() }.padding(6.dp))
+            Tx(tr(R.string.clear_all), nc.c, 10, true, mono = true, modifier = Modifier.clickable { onClear() }.padding(6.dp))
         }
     }
 }
