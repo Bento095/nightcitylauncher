@@ -102,6 +102,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
     var fxWake by remember { mutableStateOf(prefs.fxWake) }
     var fxOver by remember { mutableStateOf(prefs.fxOver) }
     var wpTarget by remember { mutableStateOf(prefs.wpTarget) }
+    var reduceFx by remember { mutableStateOf(prefs.reduceFx) }
 
     // Telas iniciais (-1 = não mostrar) e aviso de divulgação da acessibilidade aberto a partir de Config.
     var obStep by rememberSaveable { mutableStateOf(if (prefs.onboardingDone >= ONBOARDING_VERSION) -1 else 0) }
@@ -109,6 +110,9 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
 
     // Resolve a paleta ativa (padrão ou customizada) a partir da chave atual.
     val nc = paletteFrom(palKey, customPals)
+
+    // Menos movimento: pelo ajuste do app ou quando as animações do Android estão desligadas.
+    val reduced = remember(reduceFx, app.resumeTick) { Motion.reduced(ctx, reduceFx) }
 
     // Atualiza automaticamente o wallpaper da tela de bloqueio com a paleta ativa.
     LaunchedEffect(palKey, customPals, wpTarget) {
@@ -350,6 +354,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         custom = customPals,
         navPos = navPos,
         lang = lang,
+        reduceFx = reduceFx,
         recSide = recSide,
         recStyle = recStyle,
         guide = guide,
@@ -392,6 +397,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         },
         onPos = { navPos = it; prefs.navPos = it },
         onLang = { changeLang(it) },
+        onReduceFx = { reduceFx = it; prefs.reduceFx = it },
         onRecSide = { recSide = it; prefs.recSide = it },
         onRecStyle = { recStyle = it; prefs.recStyle = it },
         onGuide = { guide = it; prefs.guide = it },
@@ -428,7 +434,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
     val recentApps = recents.mapNotNull { (p, t) -> byPkg[p]?.let { it to t } }
 
     // --- Fornece a paleta ativa via CompositionLocal e monta as camadas da UI ---
-    CompositionLocalProvider(LocalNc provides nc) {
+    CompositionLocalProvider(LocalNc provides nc, LocalReduceFx provides reduced) {
         key(lang) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(nc.bg2, nc.bg)))) {
             // 1. Tela inicial principal

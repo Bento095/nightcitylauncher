@@ -52,6 +52,7 @@ class RecentsView(
     private val onClose: () -> Unit,
     private val onStyle: (Int) -> Unit,
     private val onActivity: () -> Unit,
+    private val reduce: Boolean = false,
 ) : View(ctx) {
 
     private val list = items.toMutableList()
@@ -100,6 +101,12 @@ class RecentsView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        if (reduce) {
+            // Menos movimento: abre direto, sem animação de entrada.
+            appear = 1f
+            invalidate()
+            return
+        }
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 420
             addUpdateListener { a ->

@@ -23,6 +23,11 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("a11yConsent", false)
         set(v) { sp.edit().putBoolean("a11yConsent", v).apply() }
 
+    /** "Reduzir efeitos": desliga glitch, animações giratórias e o efeito de notificação em tela cheia. */
+    var reduceFx: Boolean
+        get() = sp.getBoolean("reduceFx", false)
+        set(v) { sp.edit().putBoolean("reduceFx", v).apply() }
+
     /** Idioma do app: "auto" (segue o sistema), "pt" ou "en". */
     var lang: String
         get() = sp.getString("lang", "auto") ?: "auto"

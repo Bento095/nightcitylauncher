@@ -29,6 +29,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -306,9 +310,14 @@ fun Battery(level: Int, charging: Boolean, saver: Boolean) {
 
     // Animações contínuas usadas conforme o estado atual da bateria.
     val inf = rememberInfiniteTransition(label = "bat")
-    val sweep by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "sweep")
-    val pulse by inf.animateFloat(1f, 0.4f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "pulse")
-    val blink by inf.animateFloat(1f, 0.35f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "blink")
+    val reduce = LocalReduceFx.current
+    val sweepAnim by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "sweep")
+    val pulseAnim by inf.animateFloat(1f, 0.4f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "pulse")
+    val blinkAnim by inf.animateFloat(1f, 0.35f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "blink")
+    // Com menos movimento a bateria fica parada: sem varredura, pulso nem piscada.
+    val sweep = if (reduce) 0.5f else sweepAnim
+    val pulse = if (reduce) 1f else pulseAnim
+    val blink = if (reduce) 1f else blinkAnim
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -371,3 +380,13 @@ fun AppIcon(pkg: String, size: Dp, fallback: @Composable () -> Unit) {
     val b = bmp
     if (b != null) Image(bitmap = b, contentDescription = null, modifier = Modifier.size(size)) else fallback()
 }
+
+/**
+ * Descrição e papel para leitores de tela (TalkBack). Use em controles feitos só de símbolo ou de ícone, onde
+ * o texto visível ("✕", "◁◁", monograma) não diz o que o controle faz. Coloque logo depois do `clickable`.
+ */
+fun Modifier.a11y(label: String, role: Role? = Role.Button): Modifier =
+    semantics(mergeDescendants = true) {
+        contentDescription = label
+        if (role != null) this.role = role
+    }

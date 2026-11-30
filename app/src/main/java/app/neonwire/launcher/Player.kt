@@ -43,6 +43,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -110,6 +115,7 @@ private fun PlayerContent(
     val onStyleNow by rememberUpdatedState(onStyle)
     val onCloseNow by rememberUpdatedState(onClose)
     val onToggleNow by rememberUpdatedState(onToggleOrientation)
+    val reduce = LocalReduceFx.current
 
     // Relógio, fase de giro e glitch vivem em estados lidos só na fase de desenho (evita recompor a 30 fps).
     val nowS = remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
@@ -118,18 +124,20 @@ private fun PlayerContent(
     // Mesmo glitch do relógio: a cada 5 s, 3 pulsos de 70 ms alternando esquerda/direita (+1 / -1).
     val glS = remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reduce) {
         var last = SystemClock.elapsedRealtime()
         while (true) {
             val t = SystemClock.elapsedRealtime()
             nowS.longValue = t
-            if (media.playing) spinS.floatValue += (t - last).toFloat()
+            if (media.playing && !reduce) spinS.floatValue += (t - last).toFloat()
             last = t
             // ~30 quadros por segundo tocando; bem mais devagar parado.
             delay(if (media.playing) 33L else 250L)
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reduce) {
+        glS.intValue = 0
+        if (reduce) return@LaunchedEffect
         while (true) {
             delay(5000)
             repeat(3) { i ->
@@ -163,10 +171,10 @@ private fun PlayerContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) { Tx("> " + media.appLabel.uppercase(), nc.c, 12, mono = true) }
-            Box(Modifier.clickable { onToggleNow() }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Box(Modifier.clickable { onToggleNow() }.a11y(tr(R.string.a11y_rotate)).padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Tx("↻", nc.c, 20, true)
             }
-            Box(Modifier.clickable { onCloseNow() }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Box(Modifier.clickable { onCloseNow() }.a11y(tr(R.string.close)).padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Tx("✕", nc.y, 18, true)
             }
         }
@@ -214,9 +222,9 @@ private fun PlayerContent(
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                PlayerBtn("◁◁") { media.prev() }
-                PlayerBtn(if (media.playing) "❚❚" else "▶") { media.playPause() }
-                PlayerBtn("▷▷") { media.next() }
+                PlayerBtn("◁◁", tr(R.string.a11y_prev)) { media.prev() }
+                PlayerBtn(if (media.playing) "❚❚" else "▶", if (media.playing) tr(R.string.a11y_pause) else tr(R.string.a11y_play)) { media.playPause() }
+                PlayerBtn("▷▷", tr(R.string.a11y_next)) { media.next() }
             }
         }
     }
@@ -263,12 +271,13 @@ private fun PlayerContent(
 private fun playerFmt(sec: Long): String = "${sec / 60}:${(sec % 60).toString().padStart(2, '0')}"
 
 @Composable
-private fun PlayerBtn(t: String, onClick: () -> Unit) {
+private fun PlayerBtn(t: String, desc: String, onClick: () -> Unit) {
     val nc = LocalNc.current
     Box(
         Modifier
             .border(1.5.dp, nc.y)
             .clickable { onClick() }
+            .a11y(desc)
             .padding(horizontal = 22.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) { Tx(t, nc.y, 16, true, mono = true) }
@@ -287,6 +296,11 @@ private fun SeekBar(
         Modifier
             .fillMaxWidth()
             .height(32.dp)
+            .semantics {
+                contentDescription = tr(R.string.a11y_seek)
+                progressBarRangeInfo = ProgressBarRangeInfo(frac(), 0f..1f)
+                if (canSeek) setProgress { v -> onSeek(v.coerceIn(0f, 1f)); true }
+            }
             // Sempre consome o toque aqui, para não trocar a animação sem querer.
             .pointerInput(canSeek) {
                 detectTapGestures { off -> if (canSeek) onSeek((off.x / size.width).coerceIn(0f, 1f)) }

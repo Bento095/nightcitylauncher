@@ -189,7 +189,8 @@ private fun AppTile(
         Modifier
             // Segurar ~2 s sem mover abre o gerenciamento do app no sistema (o app virtual Config fica de fora).
             .dragSource(app.pkg, -1, host, onHold = { if (it != CONFIG_PKG) onManage(it) })
-            .clickable { if (!host.blockClicks) onOpen(app.pkg) },
+            .clickable { if (!host.blockClicks) onOpen(app.pkg) }
+            .a11y(app.label),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {

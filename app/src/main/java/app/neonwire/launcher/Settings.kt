@@ -30,6 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -50,6 +55,7 @@ class SettingsState(
     val custom: List<NcPalette>,
     val navPos: String,
     val lang: String,
+    val reduceFx: Boolean,
     val recSide: String,
     val recStyle: Int,
     val guide: Boolean,
@@ -83,6 +89,7 @@ class SettingsActions(
     val onDeletePalette: (String) -> Unit,
     val onPos: (String) -> Unit,
     val onLang: (String) -> Unit,
+    val onReduceFx: (Boolean) -> Unit,
     val onRecSide: (String) -> Unit,
     val onRecStyle: (Int) -> Unit,
     val onGuide: (Boolean) -> Unit,
@@ -120,7 +127,11 @@ private fun Fold(
     var open by remember { mutableStateOf(startOpen) }
     Column(Modifier.fillMaxWidth().border(1.dp, nc.y.copy(alpha = 0.27f))) {
         Row(
-            Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 8.dp, vertical = 9.dp),
+            Modifier
+                .fillMaxWidth()
+                .clickable { open = !open }
+                .semantics { stateDescription = if (open) tr(R.string.a11y_expanded) else tr(R.string.a11y_collapsed) }
+                .padding(horizontal = 8.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Tx(if (open) "▾" else "▸", nc.y, 14, true, modifier = Modifier.width(18.dp))
@@ -157,6 +168,7 @@ private fun <T> Opts(options: List<Pair<String, T>>, selected: T, onSel: (T) -> 
                     .background(if (on) nc.y else Color.Transparent)
                     .border(1.dp, nc.y.copy(alpha = if (on) 1f else 0.33f))
                     .clickable { onSel(v) }
+                    .semantics { this.selected = on; this.role = Role.RadioButton }
                     .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) { Tx(label, if (on) Color.Black else nc.y, 11, true, spacing = 1f) }
@@ -531,6 +543,16 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
         ) {
             Opts(listOf(tr(R.string.auto) to "auto", "PORTUGUÊS" to "pt", "ENGLISH" to "en"), s.lang, a.onLang)
             Note(tr(R.string.language_note))
+        }
+
+        // Menos movimento: desliga glitch, animações giratórias e o efeito de notificação em tela cheia.
+        Fold(
+            tr(R.string.reduce_effects),
+            startOpen = false,
+            summary = if (s.reduceFx) tr(R.string.on) else tr(R.string.off),
+        ) {
+            Opts(listOf(tr(R.string.off) to false, tr(R.string.on) to true), s.reduceFx, a.onReduceFx)
+            Note(tr(R.string.reduce_effects_note))
         }
 
         Fold(tr(R.string.navigation_bar), startOpen = true, summary = when (s.navPos) { "l" -> tr(R.string.left); "r" -> tr(R.string.right); else -> tr(R.string.bottom) }) {

@@ -24,6 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 /** Aumente quando surgir uma permissão nova, para as telas iniciais aparecerem de novo. */
@@ -296,6 +300,7 @@ private fun <T> ObOpts(options: List<Pair<String, T>>, selected: T, onSel: (T) -
                     .background(if (on) nc.y else Color.Transparent)
                     .border(1.dp, nc.y.copy(alpha = if (on) 1f else 0.33f))
                     .clickable { onSel(v) }
+                    .semantics { this.selected = on; this.role = Role.RadioButton }
                     .padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) { Tx(label, if (on) Color.Black else nc.y, 11, true, spacing = 1f) }

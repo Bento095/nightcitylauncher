@@ -329,6 +329,13 @@ Previsto para versões futuras:
 - Busca universal (apps, contatos, web) e emblemas de notificação nos ícones.
 - Menu de atalhos ao segurar um app (informações, desinstalar, ocultar).
 
+## Acessibilidade e conforto
+
+- **Leitores de tela (TalkBack):** os botões feitos só de símbolo (anterior, tocar/pausar, próximo, girar, fechar, dispensar notificação), os ícones de apps na gaveta e na Dock, a barra de busca do player, os seletores de opção (com o estado "selecionado") e as seções recolhíveis da Config têm descrição e papel próprios.
+- **Reduzir efeitos** (Config): desliga o tremido de glitch, as animações giratórias do player, o pulso da bateria e o efeito de notificação em tela cheia (o cartão tocável da notificação continua). Também vale automaticamente quando as animações do Android estão desligadas.
+- **Notas:** o bloco de notas guarda o texto no próprio aparelho, **sem criptografia**; por isso ele se chama Notas e não deve ser usado para senhas.
+- **Ainda não coberto:** a janela de apps recentes é desenhada fora do Compose e ainda não tem descrição para o TalkBack; alguns alvos de toque pequenos ficam abaixo de 48 dp.
+
 ## Primeira abertura (telas iniciais)
 
 Na primeira abertura o app mostra 7 etapas curtas, nos dois idiomas, que explicam cada permissão antes de pedi-la. Todas podem ser puladas, e o launcher funciona sem elas.

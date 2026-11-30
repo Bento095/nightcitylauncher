@@ -93,7 +93,10 @@ fun GlitchClock(onClick: () -> Unit, onLongPress: () -> Unit) {
 
     // Offset horizontal do glitch; `0` indica estado normal sem deslocamento.
     var gl by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
+    val reduce = LocalReduceFx.current
+    LaunchedEffect(reduce) {
+        gl = 0
+        if (reduce) return@LaunchedEffect
         while (true) {
             delay(5000)
             // Executa 3 pulsos rápidos alternando esquerda/direita antes de estabilizar.
@@ -214,9 +217,9 @@ fun MediaCard(media: MediaState, onNeedAccess: () -> Unit, onOpenPlayer: () -> U
                 ) {
                     Box(Modifier.weight(1f)) { Tx(info, Color.Black, 11, mono = true) }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        MediaBtn("◁◁") { media.prev() }
-                        MediaBtn(if (media.playing) "❚❚" else "▶") { media.playPause() }
-                        MediaBtn("▷▷") { media.next() }
+                        MediaBtn("◁◁", tr(R.string.a11y_prev)) { media.prev() }
+                        MediaBtn(if (media.playing) "❚❚" else "▶", if (media.playing) tr(R.string.a11y_pause) else tr(R.string.a11y_play)) { media.playPause() }
+                        MediaBtn("▷▷", tr(R.string.a11y_next)) { media.next() }
                     }
                 }
             }
@@ -237,10 +240,10 @@ fun MediaCard(media: MediaState, onNeedAccess: () -> Unit, onOpenPlayer: () -> U
 
 // Botão compacto de transporte de mídia usado dentro do `MediaCard`.
 @Composable
-private fun MediaBtn(t: String, onClick: () -> Unit) {
+private fun MediaBtn(t: String, desc: String, onClick: () -> Unit) {
     val nc = LocalNc.current
     Box(
-        Modifier.background(Color.Black).clickable { onClick() }.padding(horizontal = 8.dp, vertical = 2.dp)
+        Modifier.background(Color.Black).clickable { onClick() }.a11y(desc).padding(horizontal = 8.dp, vertical = 2.dp)
     ) { Tx(t, nc.y, 10, mono = true) }
 }
 
@@ -703,6 +706,7 @@ private fun DockCell(
             .background(if (hover) nc.y else nc.bg)
             .border(1.dp, fg, shape)
             .clickable { onClick() }
+            .a11y(label)
             .padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -776,7 +780,7 @@ private fun NotifPanel(
                     }
                 }
                 if (n.clearable) {
-                    Tx("✕", nc.c, 12, true, mono = true, modifier = Modifier.clickable { onDismiss(n.key) }.padding(horizontal = 12.dp, vertical = 8.dp))
+                    Tx("✕", nc.c, 12, true, mono = true, modifier = Modifier.clickable { onDismiss(n.key) }.a11y(tr(R.string.a11y_dismiss)).padding(horizontal = 12.dp, vertical = 8.dp))
                 }
             }
         }

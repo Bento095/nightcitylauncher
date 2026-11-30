@@ -178,6 +178,11 @@ class NavService : AccessibilityService() {
             if (!force && (prefs.fxMode == "off" || dndOn())) return@post
             val mode = if (prefs.fxMode == "off") "glitch" else prefs.fxMode
             val pm = getSystemService(POWER_SERVICE) as PowerManager
+            // Menos movimento: sem efeito em tela cheia e sem acender a tela; só o cartão tocável.
+            if (Motion.reduced(this, prefs.reduceFx)) {
+                if (pm.isInteractive && key != null && (force || prefs.fxOver)) showNotifBanner(key, label, title)
+                return@post
+            }
             if (pm.isInteractive) {
                 if (force || prefs.fxOver) showFxOverlay(mode, label, title, key)
             } else if (force || prefs.fxWake) {
@@ -538,6 +543,7 @@ class NavService : AccessibilityService() {
                 h.removeCallbacks(recHideRun)
                 h.postDelayed(recHideRun, 15000)
             },
+            reduce = Motion.reduced(this, prefs.reduceFx),
         )
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
