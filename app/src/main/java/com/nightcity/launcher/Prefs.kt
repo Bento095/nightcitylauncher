@@ -112,9 +112,9 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("notifMax", 5)
         set(v) { sp.edit().putInt("notifMax", v).apply() }
 
-    /** "off" | "mono" | "pal" | "amber" | "dim" */
+    /** "off" | "pal" | "amber" | "dim" (o antigo "mono" foi removido e vira "off") */
     var filterMode: String
-        get() = sp.getString("filterMode", "off") ?: "off"
+        get() = (sp.getString("filterMode", "off") ?: "off").let { if (it == "mono") "off" else it }
         set(v) { sp.edit().putString("filterMode", v).apply() }
 
     var filterLevel: Int
@@ -143,7 +143,7 @@ class Prefs(ctx: Context) {
 
     /** Onde aplicar o papel de parede do tema: "lock" (bloqueio), "both" (bloqueio + início) ou "off". */
     var wpTarget: String
-        get() = sp.getString("wpTarget", "both") ?: "both"
+        get() = sp.getString("wpTarget", "off") ?: "off"
         set(v) { sp.edit().putString("wpTarget", v).apply() }
 
     /** Animação de progressão do player: 0 = cassete, 1 = CD, 2 = futurista. */

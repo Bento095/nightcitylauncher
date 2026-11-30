@@ -124,17 +124,6 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         media.start()
     }
 
-    // Garante que o filtro monocromático do sistema reflita a configuração `filterMode`.
-    LaunchedEffect(app.resumeTick) {
-        applySystemMono(ctx, filterMode == "mono")
-    }
-
-    // Serviço dos botões marcado como ligado mas parado (ex.: depois de limpar os recentes): tenta religar.
-    LaunchedEffect(app.resumeTick) {
-        delay(1500)
-        if (navServiceEnabled(ctx) && !NavState.running) reviveNavService(ctx)
-    }
-
     // --- Lista de aplicativos instalados + app virtual de configurações ---
     var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     LaunchedEffect(app.resumeTick) {
@@ -224,12 +213,9 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         }
     }
 
-    // Toque no DIAGNÓSTICO: alterna a economia de bateria (se o adb liberou) ou abre a tela do sistema.
+    // Toque no DIAGNÓSTICO: abre a tela de economia de bateria do sistema.
     fun powerAction() {
-        if (!setBatterySaver(ctx, !device.saver)) {
-            safeStart(ctx, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
-        }
-        device.refresh()
+        safeStart(ctx, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
     }
 
     // Histórico de uso de RAM (últimas 30 amostras, coletadas a cada 2s) para o sparkline gráfico.
@@ -340,7 +326,6 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         a11yRunning = NavState.running,
         locOk = remember(app.resumeTick) { granted(ctx, Manifest.permission.ACCESS_FINE_LOCATION) },
         phoneOk = remember(app.resumeTick) { granted(ctx, Manifest.permission.READ_PHONE_STATE) },
-        secureOk = remember(app.resumeTick) { canWriteSecure(ctx) },
     )
     val actions = SettingsActions(
         onClose = { scr = Scr.HOME },
@@ -374,8 +359,6 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         onFilterMode = {
             filterMode = it
             prefs.filterMode = it
-            // Preto e branco real (se a permissão por adb existir); os demais modos são desenhados pelo serviço.
-            applySystemMono(ctx, it == "mono")
         },
         onFilterLevel = { filterLevel = it; prefs.filterLevel = it },
         onFxMode = { fxMode = it; prefs.fxMode = it },
@@ -383,17 +366,8 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
         onFxWake = { fxWake = it; prefs.fxWake = it },
         onFxOver = { fxOver = it; prefs.fxOver = it },
         onWpTarget = { wpTarget = it; prefs.wpTarget = it },
-        testFx = { sec -> NavState.service?.testFx(sec * 1000L) },
-        copyAdb = {
-            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("adb", ADB_CMD))
-        },
         openNotif = { safeStart(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
         openA11y = { safeStart(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-        reviveNav = {
-            if (!reviveNavService(ctx)) safeStart(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            app.resumeTick++
-        },
         askLoc = { requestPerms(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) },
         askPhone = { requestPerms(arrayOf(Manifest.permission.READ_PHONE_STATE)) },
         openHome = { safeStart(ctx, Intent(Settings.ACTION_HOME_SETTINGS)) },

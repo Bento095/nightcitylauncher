@@ -45,34 +45,6 @@ object NavState {
     var service: NavService? = null
 }
 
-/**
- * Reativa o serviço quando ele está marcado como ligado nas configurações mas parou de rodar
- * (por exemplo, depois de limpar os apps recentes). Só funciona com a permissão opcional
- * WRITE_SECURE_SETTINGS concedida por adb. Devolve false se não pôde tentar.
- */
-fun reviveNavService(ctx: Context): Boolean {
-    if (!canWriteSecure(ctx)) return false
-    return try {
-        val cr = ctx.contentResolver
-        val me = ComponentName(ctx, NavService::class.java).flattenToString()
-        val cur = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
-        val base = cur.split(':').filter { it.isNotBlank() && !it.equals(me, ignoreCase = true) }.joinToString(":")
-        Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, base)
-        Handler(Looper.getMainLooper()).postDelayed({
-            try {
-                val full = if (base.isEmpty()) me else "$base:$me"
-                Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, full)
-                Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
-            } catch (e: Exception) {
-                Log.w("NcNav", "falha ao religar o serviço", e)
-            }
-        }, 400)
-        true
-    } catch (e: Exception) {
-        false
-    }
-}
-
 fun safeStart(ctx: Context, i: Intent) {
     try {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -194,11 +166,6 @@ class NavService : AccessibilityService() {
     /** Apaga a tela de novo (usado depois que o efeito acendeu a tela apagada). */
     fun lockScreen() {
         if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
-    }
-
-    /** Toca o efeito de teste depois de [delayMs] (dá tempo de apagar a tela para testar o modo "acordar"). */
-    fun testFx(delayMs: Long) {
-        h.postDelayed({ playNotifFx("TESTE", "Efeito de notificação", force = true) }, delayMs)
     }
 
     /**
@@ -416,7 +383,7 @@ class NavService : AccessibilityService() {
         val nc = prefs.currentPalette()
         val pos = prefs.navPos
         val inset = dp(prefs.edgeInset)
-        val v = EdgeView(this, nc.c.toArgb(), prefs.guide, pos)
+        val v = EdgeView(this, nc.y.toArgb(), prefs.guide, pos)
         v.setOnTouchListener { _, e -> onTouch(e) }
         val w = if (pos == "b") dp(220) else dp(26)
         val hh = if (pos == "b") dp(28) else dp(220)
@@ -478,7 +445,7 @@ class NavService : AccessibilityService() {
     private fun installRecents() {
         val side = recSide() ?: return
         val nc = prefs.currentPalette()
-        val v = EdgeView(this, nc.r.toArgb(), prefs.guide, side)
+        val v = EdgeView(this, nc.c.toArgb(), prefs.guide, side)
         v.setOnTouchListener { _, e -> onRecTouch(e, side) }
         val hh = dp(220)
         val lp = WindowManager.LayoutParams(
@@ -556,7 +523,7 @@ class NavService : AccessibilityService() {
         if (recView != null) return
         hideBar()
         val nc = prefs.currentPalette()
-        val col = RecColors(nc.bg.toArgb(), nc.r.toArgb(), nc.c.toArgb(), nc.dim.toArgb(), nc.pn.toArgb())
+        val col = RecColors(nc.bg.toArgb(), nc.y.toArgb(), nc.c.toArgb(), nc.dim.toArgb(), nc.pn.toArgb())
         val v = RecentsView(
             this, recentItems(), col, side == "l", prefs.recStyle,
             onPick = { pkg ->
@@ -632,7 +599,7 @@ class NavService : AccessibilityService() {
             }
         }
         for (k in 0..2) {
-            val b = NavBtn(this, k, nc.c.toArgb(), nc.bg.toArgb())
+            val b = NavBtn(this, k, nc.y.toArgb(), nc.bg.toArgb())
             b.layoutParams = LinearLayout.LayoutParams(dp(62), dp(44)).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
             b.setOnClickListener {
                 when (k) {

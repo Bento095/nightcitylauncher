@@ -41,10 +41,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Comando ADB necessário para conceder `WRITE_SECURE_SETTINGS` ao pacote do launcher
-// (permite alternar economia de bateria ou correção monocromática do sistema programaticamente).
-const val ADB_CMD = "adb shell pm grant com.nightcity.launcher android.permission.WRITE_SECURE_SETTINGS"
-
 /**
  * Snapshot imutável com todos os valores atuais e status de permissões/serviços
  * consumidos pela tela de configurações.
@@ -74,12 +70,11 @@ class SettingsState(
     val a11yRunning: Boolean,
     val locOk: Boolean,
     val phoneOk: Boolean,
-    val secureOk: Boolean,
 )
 
 /**
  * Conjunto de callbacks disparados pela UI de configurações para alterar preferências,
- * gerenciar paletas, testar efeitos OLED, copiar comandos ADB e abrir telas/permissões do sistema.
+ * gerenciar paletas e abrir telas/permissões do sistema.
  */
 class SettingsActions(
     val onClose: () -> Unit,
@@ -103,11 +98,8 @@ class SettingsActions(
     val onFxWake: (Boolean) -> Unit,
     val onFxOver: (Boolean) -> Unit,
     val onWpTarget: (String) -> Unit,
-    val testFx: (Int) -> Unit,
-    val copyAdb: () -> Unit,
     val openNotif: () -> Unit,
     val openA11y: () -> Unit,
-    val reviveNav: () -> Unit,
     val askLoc: () -> Unit,
     val askPhone: () -> Unit,
     val openHome: () -> Unit,
@@ -596,17 +588,6 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             Opts(listOf("POR CIMA DOS APPS" to true, "NÃO MOSTRAR" to false), s.fxOver, a.onFxOver)
             Tx("COM A TELA APAGADA", nc.dim, 10, mono = true)
             Opts(listOf("ACENDER E MOSTRAR" to true, "NÃO ACENDER" to false), s.fxWake, a.onFxWake)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(
-                    Modifier.weight(1f).border(1.dp, nc.c).clickable { a.testFx(0) }.padding(vertical = 9.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Tx("TESTAR AGORA", nc.c, 11, true, spacing = 1f) }
-                Box(
-                    Modifier.weight(1f).border(1.dp, nc.c).clickable { a.testFx(8) }.padding(vertical = 9.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Tx("TESTAR EM 8 s", nc.c, 11, true, spacing = 1f) }
-            }
-            Note("TESTAR EM 8 s: toque e apague a tela com o botão lateral; ela deve acender com o efeito e apagar de novo.")
             Note("Usa o serviço de acessibilidade e o acesso a notificações. O efeito é desenhado por cima: não distorce o conteúdo dos apps. Com a tela apagada, o fundo preto deixa os pixels de uma tela OLED desligados. Não aparece com o modo Não Perturbe ligado. Tocar na tela durante o efeito fecha o efeito e não apaga a tela.")
             if (!s.a11yRunning) Note("O serviço de acessibilidade não está rodando: ative-o em Permissões e serviços.")
         }
@@ -616,12 +597,11 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             PalettesBody(s, a, current)
         }
 
-        // Filtros de cor/escurecimento (monocromático, paleta, âmbar e escurecimento) e intensidade.
+        // Filtros de cor/escurecimento (paleta, âmbar e escurecimento) e intensidade.
         Fold(
             "FILTROS DE TELA",
             startOpen = false,
             summary = when (s.filterMode) {
-                "mono" -> "MONOCROM."
                 "pal" -> "PALETA"
                 "amber" -> "ÂMBAR"
                 "dim" -> "ESCURO"
@@ -630,7 +610,7 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
         ) {
             Tx("MODO", nc.dim, 10, mono = true)
             Opts(
-                listOf("DESLIGADO" to "off", "MONOCROM." to "mono", "PALETA" to "pal"),
+                listOf("DESLIGADO" to "off", "PALETA" to "pal"),
                 s.filterMode, a.onFilterMode,
             )
             Opts(
@@ -639,29 +619,10 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             )
             Tx("INTENSIDADE (%)", nc.dim, 10, mono = true)
             Opts(listOf("20" to 20, "40" to 40, "60" to 60, "80" to 80), s.filterLevel, a.onFilterLevel)
-            Note("MONOCROM.: reduz distrações (foco). PALETA: tinge a tela com a cor de destaque da paleta. ÂMBAR: tom quente para descansar os olhos. ESCURO: escurece a tela.")
-            if (s.filterMode == "mono") {
-                StatusLine("Preto e branco real (sistema)", s.secureOk, "COPIAR ADB", a.copyAdb)
-                Note(
-                    if (s.secureOk) {
-                        "Preto e branco real ligado pela correção de cor do sistema (a intensidade não se aplica)."
-                    } else {
-                        "Sem a permissão por adb, o monocromático é aproximado por uma cobertura cinza (a intensidade controla o quanto desbota)."
-                    }
-                )
+            Note("PALETA: tinge a tela com a cor de destaque da paleta. ÂMBAR: tom quente para descansar os olhos. ESCURO: escurece a tela.")
+            if (s.filterMode != "off" && !s.a11yRunning) {
+                Note("Este filtro usa o serviço de acessibilidade: ative-o em Permissões e serviços para o filtro aparecer por cima dos outros apps.")
             }
-            if (s.filterMode != "off" && s.filterMode != "mono" || (s.filterMode == "mono" && !s.secureOk)) {
-                if (!s.a11yRunning) {
-                    Note("Este filtro usa o serviço de acessibilidade: ative-o em Permissões e serviços para o filtro aparecer por cima dos outros apps.")
-                }
-            }
-        }
-
-        // Controle direto ou via ajustes do modo economia de energia ao tocar no painel DIAGNÓSTICO.
-        Fold("ENERGIA (TOQUE NO DIAGNÓSTICO)", startOpen = false, summary = if (s.secureOk) "DIRETO" else "ABRE AJUSTES") {
-            StatusLine("Alternar economia de bateria direto", s.secureOk, "COPIAR ADB", a.copyAdb)
-            Note(ADB_CMD)
-            Note("Sem essa permissão, tocar no DIAGNÓSTICO abre a tela de economia de bateria do sistema. Modos de desempenho próprios do fabricante são controlados pelo sistema e um app comum não consegue trocá-los.")
         }
 
         // Coordenadas manuais ou automáticas para consulta da previsão do tempo.
@@ -687,11 +648,11 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             StatusLine(
                 "Serviço de acessibilidade (botões de navegação)",
                 if (stalled) false else s.a11yOk,
-                if (stalled) "REATIVAR" else "ABRIR",
-                if (stalled) a.reviveNav else a.openA11y,
+                "ABRIR",
+                a.openA11y,
             )
             if (stalled) {
-                Note("O serviço está marcado como ligado, mas parou de rodar (acontece ao limpar os apps recentes). REATIVAR tenta religar sozinho se a permissão por adb estiver concedida; senão abre a tela de acessibilidade, onde basta desligar e ligar de novo.")
+                Note("O serviço está marcado como ligado, mas parou de rodar (acontece ao limpar os apps recentes). Abra a acessibilidade e desligue e ligue o serviço de novo.")
             }
             StatusLine("Localização (nome do Wi-Fi)", s.locOk, "PEDIR", a.askLoc)
             StatusLine("Estado do telefone (4G/5G)", s.phoneOk, "PEDIR", a.askPhone)

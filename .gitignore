@@ -50,3 +50,6 @@ Thumbs.db
 *.zip
 *.rar
 *.7z
+
+*.p12
+*.pfx
