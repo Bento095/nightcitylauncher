@@ -11,6 +11,9 @@ class NwApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Loc.init(this)
+        // Por que o processo morreu da última vez (se foi o sistema ou o usuário) e quando ele voltou.
+        ServiceLog.recordExits(this)
+        ServiceLog.add(this, "APP: processo iniciado")
     }
 }
 

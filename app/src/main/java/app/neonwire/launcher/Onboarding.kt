@@ -144,6 +144,8 @@ fun OnboardingScreen(
                     3 -> ObPage(R.string.ob_a_title, ok, R.string.ob_a_what, R.string.ob_a_how, R.string.ob_a_skip) {
                         Spacer(Modifier.height(14.dp))
                         Tx(tr(R.string.ob_a_note), nc.c, 11, mono = true, maxLines = 4)
+                        Spacer(Modifier.height(10.dp))
+                        Tx(tr(R.string.ob_a_oem_tip), nc.dim, 11, mono = true, maxLines = 8)
                     }
                     4 -> ObPage(R.string.ob_g_title, ok, R.string.ob_g_what, R.string.ob_g_how, R.string.ob_g_skip)
                     5 -> ObPage(R.string.theme_wallpaper, null, R.string.ob_p_what, R.string.ob_p_how, 0) {

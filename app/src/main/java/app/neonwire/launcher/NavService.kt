@@ -151,6 +151,7 @@ class NavService : AccessibilityService() {
         NavState.running = true
         NavState.service = this
         Log.d("NcNav", "serviço conectado")
+        ServiceLog.add(this, "NAV: servico conectado")
         applyFilter()
         install()
         h.removeCallbacks(watchdog)
@@ -162,7 +163,9 @@ class NavService : AccessibilityService() {
         ensureTrigger()
     }
 
-    override fun onInterrupt() { }
+    override fun onInterrupt() {
+        ServiceLog.add(this, "NAV: interrompido pelo sistema")
+    }
 
     // mudança de orientação/densidade: as posições dependem do tamanho da tela
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -172,12 +175,14 @@ class NavService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         Log.d("NcNav", "serviço desconectado (unbind)")
+        ServiceLog.add(this, "NAV: servico desconectado (unbind)")
         teardown()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         Log.d("NcNav", "serviço destruído")
+        ServiceLog.add(this, "NAV: servico destruido")
         teardown()
         super.onDestroy()
     }
@@ -435,7 +440,7 @@ class NavService : AccessibilityService() {
         val nc = prefs.currentPalette()
         val pos = prefs.navPos
         val inset = dp(prefs.edgeInset)
-        val v = EdgeView(this, nc.y.toArgb(), prefs.guide, pos)
+        val v = EdgeView(this, nc.c.toArgb(), prefs.guide, pos)
         v.setOnTouchListener { _, e -> onTouch(e) }
         val w = if (pos == "b") dp(220) else dp(26)
         val hh = if (pos == "b") dp(28) else dp(220)
@@ -501,7 +506,7 @@ class NavService : AccessibilityService() {
     private fun installRecents() {
         val side = recSide() ?: return
         val nc = prefs.currentPalette()
-        val v = EdgeView(this, nc.c.toArgb(), prefs.guide, side)
+        val v = EdgeView(this, nc.r.toArgb(), prefs.guide, side)
         v.setOnTouchListener { _, e -> onRecTouch(e, side) }
         val hh = dp(220)
         val lp = WindowManager.LayoutParams(

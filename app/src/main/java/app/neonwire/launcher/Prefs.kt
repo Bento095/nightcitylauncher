@@ -28,6 +28,21 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("reduceFx", false)
         set(v) { sp.edit().putBoolean("reduceFx", v).apply() }
 
+    /** Registro curto de eventos dos serviços (para diagnosticar paradas); uma linha por evento. */
+    var svcLog: String
+        get() = sp.getString("svcLog", "") ?: ""
+        set(v) { sp.edit().putString("svcLog", v).apply() }
+
+    /** Carimbo da última saída de processo já registrada (evita repetir linhas). */
+    var exitSeenTs: Long
+        get() = sp.getLong("exitSeenTs", 0L)
+        set(v) { sp.edit().putLong("exitSeenTs", v).apply() }
+
+    /** Pasta do vault do Obsidian escolhida no seletor de pastas (URI); vazio = nenhuma. */
+    var vaultTree: String
+        get() = sp.getString("vaultTree", "") ?: ""
+        set(v) { sp.edit().putString("vaultTree", v).apply() }
+
     /** Idioma do app: "auto" (segue o sistema), "pt" ou "en". */
     var lang: String
         get() = sp.getString("lang", "auto") ?: "auto"

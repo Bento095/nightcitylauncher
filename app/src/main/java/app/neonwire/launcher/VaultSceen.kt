@@ -36,8 +36,54 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.UUID
 
+/**
+ * Tela de Notas com duas abas: OBSIDIAN (abre a pasta de um vault do Obsidian) e LOCAL (as notas rápidas
+ * guardadas dentro do app).
+ */
 @Composable
 fun VaultScreen(
+    entries: List<Prefs.VaultEntry>,
+    onSaveEntry: (Prefs.VaultEntry) -> Unit,
+    onDeleteEntry: (String) -> Unit,
+    onBackHome: () -> Unit,
+    vaultTree: String,
+    onPickVault: () -> Unit,
+) {
+    val nc = LocalNc.current
+    var tab by remember { mutableStateOf(if (vaultTree.isNotBlank()) 1 else 0) }
+    Column(Modifier.fillMaxSize().background(nc.bg).systemBarsPadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            TabBtn(tr(R.string.vk_tab_vault), tab == 1) { tab = 1 }
+            TabBtn(tr(R.string.vk_tab_local), tab == 0) { tab = 0 }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (tab == 0) LocalNotesScreen(entries, onSaveEntry, onDeleteEntry, onBackHome)
+            else ObsidianPane(vaultTree, onPickVault, onBackHome)
+        }
+    }
+}
+
+@Composable
+private fun TabBtn(text: String, on: Boolean, onClick: () -> Unit) {
+    val nc = LocalNc.current
+    Box(
+        Modifier
+            .background(if (on) nc.y else Color.Transparent)
+            .border(1.dp, nc.y.copy(alpha = if (on) 1f else 0.4f))
+            .clickable { onClick() }
+            .a11y(text)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Tx(text, if (on) Color.Black else nc.y, 11, true, spacing = 1f)
+    }
+}
+
+@Composable
+private fun LocalNotesScreen(
     entries: List<Prefs.VaultEntry>,
     onSaveEntry: (Prefs.VaultEntry) -> Unit,
     onDeleteEntry: (String) -> Unit,

@@ -18,7 +18,7 @@ Neonwire Launcher
 Neon terminal launcher with recents, media player and notifications.
 ```
 
-**Descrição completa** (2259/4000)
+**Descrição completa** (2461/4000)
 
 ```
 Neonwire turns your home screen into a neon terminal.
@@ -47,6 +47,10 @@ LOOK
 • Wallpaper generator in your palette colors (off by default)
 • Notification arrival effects for OLED screens, and a Reduce effects option
 • English and Portuguese, following your phone language or your choice
+
+NOTES
+• Open your Obsidian vault folder: browse folders, read .md notes with [[links]], images and styles, create folders and notes, and share images
+• Quick local notes inside the app (not encrypted)
 
 PRIVACY
 • No account, no ads, no analytics
@@ -82,7 +86,7 @@ Neonwire Launcher
 Launcher neon estilo terminal com recentes, player de mídia e notificações.
 ```
 
-**Descrição completa** (2426/4000)
+**Descrição completa** (2643/4000)
 
 ```
 O Neonwire transforma a sua tela inicial em um terminal neon.
@@ -111,6 +115,10 @@ VISUAL
 • Gerador de papel de parede nas cores da paleta (desligado por padrão)
 • Efeitos de chegada de notificação para telas OLED e a opção Reduzir efeitos
 • Português e inglês, seguindo o idioma do celular ou a sua escolha
+
+NOTAS
+• Abra a pasta do seu vault do Obsidian: navegue pelas pastas, leia notas .md com [[links]], imagens e estilos, crie pastas e notas e compartilhe imagens
+• Notas rápidas locais dentro do app (sem criptografia)
 
 PRIVACIDADE
 • Sem conta, sem anúncios, sem análise de uso

@@ -9,6 +9,8 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import android.service.notification.NotificationListenerService
+import android.content.ComponentName
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -103,10 +105,14 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
     var fxOver by remember { mutableStateOf(prefs.fxOver) }
     var wpTarget by remember { mutableStateOf(prefs.wpTarget) }
     var reduceFx by remember { mutableStateOf(prefs.reduceFx) }
+    var vaultTree by remember { mutableStateOf(prefs.vaultTree) }
 
     // Telas iniciais (-1 = não mostrar) e aviso de divulgação da acessibilidade aberto a partir de Config.
     var obStep by rememberSaveable { mutableStateOf(if (prefs.onboardingDone >= ONBOARDING_VERSION) -1 else 0) }
     var showA11yDisclosure by remember { mutableStateOf(false) }
+    var showServiceHelp by remember { mutableStateOf(false) }
+    // True quando a acessibilidade está ligada nas configurações do Android, mas o serviço não está rodando.
+    var stalled by remember { mutableStateOf(false) }
 
     // Resolve a paleta ativa (padrão ou customizada) a partir da chave atual.
     val nc = paletteFrom(palKey, customPals)
@@ -326,6 +332,29 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         app.resumeTick++
     }
+    // Seletor de pastas para o vault do Obsidian: guarda a permissão da pasta escolhida (só leitura e escrita nela).
+    val vaultPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val old = prefs.vaultTree
+            if (old.isNotBlank() && old != uri.toString()) {
+                try {
+                    ctx.contentResolver.releasePersistableUriPermission(
+                        android.net.Uri.parse(old),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                } catch (e: Exception) { }
+            }
+            try {
+                ctx.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            } catch (e: Exception) { }
+            prefs.vaultTree = uri.toString()
+            vaultTree = uri.toString()
+        }
+    }
+
     fun setDefaultLauncher() {
         if (Build.VERSION.SDK_INT >= 29) {
             val rm = ctx.getSystemService(RoleManager::class.java)
@@ -347,6 +376,21 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
     fun finishIntro() {
         prefs.onboardingDone = ONBOARDING_VERSION
         obStep = -1
+    }
+
+    // Ao voltar ao launcher: confere se o serviço de acessibilidade realmente conectou e tenta religar o acesso
+    // a notificações (o sistema oferece um pedido de religação para ele; para a acessibilidade não há equivalente).
+    LaunchedEffect(app.resumeTick) {
+        delay(6000)
+        val bad = navServiceEnabled(ctx) && !NavState.running
+        if (bad && !stalled) ServiceLog.add(ctx, "STALLED: acessibilidade ligada no sistema, mas o servico nao conectou")
+        stalled = bad
+        if (media.hasAccess && NotifStore.service == null) {
+            ServiceLog.add(ctx, "NOTIF: pedido de religacao do listener")
+            try {
+                NotificationListenerService.requestRebind(ComponentName(ctx, MediaListenerService::class.java))
+            } catch (e: Exception) { }
+        }
     }
 
     val settings = SettingsState(
@@ -422,6 +466,7 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
             if (prefs.a11yConsent) safeStart(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             else showA11yDisclosure = true
         },
+        onServiceHelp = { showServiceHelp = true },
         openPrivacy = { safeStart(ctx, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL))) },
         onReplayIntro = {
             scr = Scr.HOME
@@ -505,6 +550,17 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
                 )
             }
 
+            // 3b. Aviso: atalhos de navegação parados (serviço ligado nas configurações, mas sem rodar)
+            if (stalled && scr == Scr.HOME && obStep < 0) {
+                StalledBanner(
+                    onClick = { showServiceHelp = true },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .systemBarsPadding()
+                        .padding(start = 11.dp, end = 11.dp, bottom = 118.dp),
+                )
+            }
+
             // 4. Tela de configurações
             AnimatedVisibility(
                 visible = scr == Scr.SETTINGS,
@@ -533,6 +589,8 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
                         prefs.saveVaultEntries(l)
                     },
                     onBackHome = { scr = Scr.HOME },
+                    vaultTree = vaultTree,
+                    onPickVault = { vaultPicker.launch(null) },
                 )
             }
 
@@ -607,6 +665,19 @@ fun NcRoot(app: AppState, requestPerms: (Array<String>) -> Unit) {
             if (showA11yDisclosure) {
                 BackHandler(enabled = true) { showA11yDisclosure = false }
                 A11yDisclosure(onAgree = { agreeA11y() }, onCancel = { showA11yDisclosure = false })
+            }
+            if (showServiceHelp) {
+                BackHandler(enabled = true) { showServiceHelp = false }
+                ServiceHelp(
+                    onClose = { showServiceHelp = false },
+                    onOpenA11y = { safeStart(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                    onOpenBattery = { safeStart(ctx, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
+                    onOpenAppInfo = { openAppInfo(ctx, ctx.packageName) },
+                    onCopy = {
+                        val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("Neonwire", ServiceLog.report(ctx)))
+                    },
+                )
             }
         }
             }

@@ -126,11 +126,13 @@ object NotifStore {
 /** Serviço de leitura de notificações: alimenta o cartão de mídia e o painel NOTIFICAÇÕES. */
 class MediaListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
+        ServiceLog.add(this, "NOTIF: listener conectado")
         NotifStore.service = this
         NotifStore.reload(this)
     }
 
     override fun onListenerDisconnected() {
+        ServiceLog.add(this, "NOTIF: listener desconectado")
         NotifStore.service = null
     }
 

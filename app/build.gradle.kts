@@ -15,7 +15,7 @@ val keystoreProps = Properties().apply {
 // Versão do app: altere só estes três números. O versionCode sempre sobe, como a Google Play exige
 // (1.0.0 = 10000, 1.2.3 = 10203, 2.0.0 = 20000). Anote cada versão no CHANGELOG.md.
 val verMajor = 1
-val verMinor = 0
+val verMinor = 1
 val verPatch = 0
 
 android {

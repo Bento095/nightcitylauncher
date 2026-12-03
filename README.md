@@ -300,6 +300,27 @@ Neonwire/
 
 ---
 
+## Se os atalhos pararem de funcionar
+
+**Sintoma:** depois de abrir apps e limpar os recentes, a barra de navegação e o atalho de recentes deixam de aparecer, mas nas configurações do Android o serviço continua "ligado".
+
+**Causa provável:** em alguns celulares (principalmente Xiaomi/HyperOS) o sistema encerra o processo do app ao limpar os recentes ou ao liberar memória e depois não religa o serviço de acessibilidade. A lista de serviços ligados do Android não muda, por isso a configuração continua mostrando "ligado". O app não consegue religar esse serviço sozinho (isso exigiria uma permissão que só se concede por adb e que a Play não aceita).
+
+**O que o app faz:**
+- Ao voltar para o launcher, confere se o serviço realmente conectou. Se não, mostra a faixa **ATALHOS DE NAVEGAÇÃO PARADOS · TOQUE PARA CORRIGIR**, que abre a ajuda com os passos e atalhos para as telas certas do sistema.
+- Tenta religar o acesso a notificações com o pedido oficial de religação do Android.
+- Guarda um registro curto (últimas 40 linhas) do que aconteceu: processo iniciado, serviço conectado ou desconectado e, no Android 11 ou mais novo, **o motivo da última morte do processo** (por exemplo `USER_REQUESTED`, `SIGNALED`, `OTHER`, com a descrição do sistema).
+
+**Como rastrear:**
+1. Em Config > Permissões e serviços > **Diagnóstico e ajuda dos serviços**, veja os eventos recentes e use **COPIAR DIAGNÓSTICO** para colar numa conversa de suporte.
+2. Pelo computador, com o celular conectado: `adb shell dumpsys activity exit-info app.neonwire.launcher` mostra por que o processo morreu, e `adb logcat -s NcNav` mostra o ciclo de vida do serviço.
+3. Procure o padrão: uma linha `EXIT ...` logo depois de limpar os recentes, seguida de `APP: processo iniciado` e **sem** `NAV: servico conectado` indica que o sistema impediu o serviço de voltar.
+
+**Como evitar (no aparelho):**
+- Desligar e ligar o serviço em Acessibilidade.
+- Travar o Neonwire na tela de recentes (Xiaomi/HyperOS: segurar o cartão do app e tocar no cadeado).
+- Permitir o início automático e deixar a bateria em "Sem restrições" para o app.
+
 ## Problemas comuns
 
 | Sintoma | O que fazer |
@@ -328,6 +349,29 @@ Previsto para versões futuras:
 - Páginas na tela inicial, pastas, widgets, papel de parede.
 - Busca universal (apps, contatos, web) e emblemas de notificação nos ícones.
 - Menu de atalhos ao segurar um app (informações, desinstalar, ocultar).
+
+## Notas e vault do Obsidian
+
+A tela de Notas tem duas abas: **OBSIDIAN** e **LOCAL** (as notas rápidas guardadas dentro do app, sem criptografia).
+
+Na aba **OBSIDIAN** você escolhe a pasta do seu vault no seletor de pastas do Android. O app só enxerga essa pasta (sem permissão ampla de armazenamento) e funciona como leitor e gerenciador de arquivos do vault:
+
+| Recurso | Como funciona |
+| --- | --- |
+| Navegar | Pastas e subpastas; arquivos que começam com ponto (como `.obsidian`) ficam escondidos |
+| Notas `.md` | Títulos, negrito, itálico, tachado, destaque `==x==`, listas, tarefas `- [ ]` (tocar marca e grava no arquivo), citações, callouts `> [!note]`, código, tabelas, propriedades (frontmatter) recolhidas, `#tags` e comentários `%%x%%` ocultos |
+| Links internos | `[[Nota]]`, `[[Nota\|apelido]]`, `[[Nota#Título]]` e `[texto](Nota.md)`, resolvidos como no Obsidian (pelo nome, sem diferenciar maiúsculas; com nomes repetidos vale a mesma pasta e depois o caminho mais curto). Link para nota que não existe pergunta se quer criá-la |
+| Imagens | `![[foto.png]]`, `![[foto.png\|300]]` e `![](foto.png)` aparecem na nota; tocar abre em tela cheia, com zoom por pinça e toque duplo |
+| Compartilhar | Imagens (o arquivo) e notas (o texto), pelo menu de compartilhamento do Android |
+| Gerenciar | Criar pasta e nota, editar o texto, renomear e excluir (segure um item) |
+| Buscar | Pelo nome dos arquivos de todo o vault |
+
+**Ainda não faz:** tela de canvas, grafo, embeds de notas `![[Nota]]` (aparecem como link), fórmulas, notas de rodapé, plugins e busca no conteúdo dos arquivos.
+
+**Cuidados:**
+- A pasta precisa estar no armazenamento compartilhado (por exemplo, dentro de `Documentos`). O Android não deixa escolher a raiz do armazenamento, `Download` nem as pastas privadas de outros apps (como a de dados do Obsidian).
+- Se o vault é sincronizado por outro app (Syncthing, FolderSync...), evite editar a mesma nota nos dois lugares ao mesmo tempo: o app grava direto no arquivo.
+- Tudo acontece no aparelho. Nada é enviado.
 
 ## Acessibilidade e conforto
 
